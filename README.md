@@ -4,13 +4,28 @@
 
 **Live app:** https://chimerical-pegasus-88ec77.netlify.app
 
-Built for the iQOO Builders Cup — Smart Education track.
+**Submission:** iQOO Builders Cup — Smart Education track.
+
+## Round 1 judging fit
+
+The rubric shown for Round 1 assigns 25 points each to Innovation, Mobile relevance, Feasibility, and Real-world impact. This table points evaluators to the evidence in the running app and repository.
+
+The rubric also says two evaluators read every idea, so the evidence is linked directly to the relevant source, tests, and build workflow.
+
+| Criterion | Read Rover evidence | Where to verify |
+| --- | --- | --- |
+| **Innovation — 25** | Measures word decoding and story understanding separately; combines a pause-resilient word trace, a six-element retell with transcript evidence, and a practical next step. | [Reading engine](android/app/src/main/java/com/vaaniread/app/ReadingEngine.kt), [retell and diagnosis](android/app/src/main/java/com/vaaniread/app/RetellAndDiagnosis.kt), [live app](https://chimerical-pegasus-88ec77.netlify.app) |
+| **Mobile relevance — 25** | Offers both an installable web app and a native Android app for a shared phone, with English, Hindi, and Malayalam content, visual comfort settings, and device-local records. | [Web app](ReadRover-Web/), [Android app](android/app/), [architecture guide](docs/ARCHITECTURE.md) |
+| **Feasibility — 25** | The web demo is live; the Android project builds with the included Gradle wrapper; 7 unit tests pass; GitHub Actions builds and uploads a debug APK. | [Build instructions](docs/ARCHITECTURE.md#run-and-build), [unit tests](android/app/src/test/java/com/vaaniread/app/VaaniEngineTest.kt), [APK workflow](.github/workflows/build-apk.yml), [Actions runs](https://github.com/MathewsV-Manoj/read-rover/actions) |
+| **Real-world impact — 25** | Addresses an identified rural reading gap with a short check for parents or teachers, then suggests an activity. Impact and usability still need validation with children, families, and educators in the field. | [ASER 2024 evidence](https://asercentre.org/wp-content/uploads/2022/12/ASER_2024_Final-Report_25_1_24.pdf#page=188), [demo](https://chimerical-pegasus-88ec77.netlify.app) |
+
+For an evaluator-ready walkthrough and limitations, see the [Round 1 judging brief](docs/JUDGING.md).
 
 ---
 
 ## The problem
 
-Half of India's Class 5 children cannot read a Class 2 story. That is not an opinion; it is what ASER 2024 found when it surveyed 649,491 children across 605 rural districts. Only 48.8% of Class 5 children could read a Class 2 level text.
+In rural India, 48.8% of Std V children could read at least a Std II level text in ASER 2024, up from 42.8% in 2022. The survey reached 649,491 children across 17,997 villages in 605 rural districts. The improvement is real, and so is the remaining gap: just over half of Std V children did not reach that reading level. See the [ASER 2024 report](https://asercentre.org/wp-content/uploads/2022/12/ASER_2024_Final-Report_25_1_24.pdf#page=188).
 
 But the number hides a second, quieter problem.
 
@@ -55,7 +70,7 @@ Three children can all "score 60", and need three different things tomorrow:
 | Fluent reading, thin retell | **Reads the words, misses the meaning.** Ask "why?" and "how do you know?" after every story. |
 | Reads well, misses the facts | **Fast but not careful.** Point back at the line that answers the question. |
 
-That distinction — words or meaning — is the whole product. Every other reading app we looked at answers "how fast and how accurately". This one answers "which problem does this child have".
+That distinction — words or meaning — is the product's core idea. It pairs a word-level reading trace with a retell and follow-up questions so the parent can see evidence for the likely gap.
 
 ## What the parent actually sees
 
@@ -113,18 +128,19 @@ Teachers and parents can also paste or upload their own passage — a textbook p
 - **No audio is stored.** The child's words are kept on the device so the parent can read them back.
 - No account, no login, no name, no school, no phone number.
 - **Delete everything** removes the profile, every reading and every result, in one tap.
-- The Android build is a signed, non-debuggable release with device backup disabled, so the data cannot be pulled off the phone.
+- Android backup is disabled, and the release variant is non-debuggable. The CI artifact is a debug APK; configure release signing before distributing a production build.
 
 ## The evidence behind it
 
-- **ASER 2024** (ASER Centre / Pratham): 48.8% of Class 5 children could read a Class 2 level text; 649,491 children surveyed across 605 rural districts.
-- **Hasbrouck & Tindal (2017)**, *An Update to Compiled ORF Norms*, Technical Report No. 1702, University of Oregon — the class targets used for comparison.
-- **Cao & Kim (2021)**, *Is Retell a Valid Measure of Reading Comprehension?*, 23 studies, r ≈ .46 — retell is useful but not perfect, which is precisely why the app says "likely" and never "diagnosis".
+- **ASER 2024** ([full report](https://asercentre.org/wp-content/uploads/2022/12/ASER_2024_Final-Report_25_1_24.pdf), [national findings](https://asercentre.org/wp-content/uploads/2022/12/ASER-2024-National-findings.pdf)): 48.8% of Std V children could read a Std II level text; 649,491 children were surveyed in 605 rural districts.
+- **Hasbrouck & Tindal (2017)**, [*An Update to Compiled ORF Norms*](https://files.eric.ed.gov/fulltext/ED594994.pdf), Technical Report No. 1702, University of Oregon — reference norms used for comparison; these are not Indian norms.
+- **Cao & Kim (2021)**, [*Is Retell a Valid Measure of Reading Comprehension?*](https://pmc.ncbi.nlm.nih.gov/articles/PMC7806198/): a meta-analysis of 23 studies found a moderate relationship (r = .46), so Read Rover uses retell as one signal rather than a diagnosis or a sole measure.
 - **US National Reading Panel** — guided repeated oral reading has a consistent positive effect on word recognition, fluency and comprehension, which is why the app always offers "read it again" and "hear it read first".
 
 ## What is in this repository
 
 ```
+docs/                   architecture/build guide and Round 1 judging brief
 ReadRover-Web/           the web app that is submitted (index.html, manifest.json, sw.js)
 android/                 the same engine as a native Android app in Kotlin
   app/src/main/java/com/vaaniread/app/
