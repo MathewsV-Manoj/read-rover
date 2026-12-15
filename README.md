@@ -142,6 +142,10 @@ android/                 the same engine as a native Android app in Kotlin
 
 The submitted product is the web app linked at the top. This Android project is where the engine was built and tested, and it runs the same logic on a phone.
 
+## Technical documentation
+
+See [Architecture and Build Guide](docs/ARCHITECTURE.md) for the current app structure, scoring flow, data storage, local development, and APK workflow.
+
 ## Running it
 
 **Web app:** open the live link on a phone or in Chrome. Install it from the browser menu if you want it offline.
