@@ -64,7 +64,8 @@ class VaaniEngineTest {
         val tracker = PauseTracker(thresholdMs = 2000, mergeGapMs = 500)
         tracker.onSpeech(0)
         tracker.onSpeech(2500)
-        tracker.onSpeech(5000)
+        tracker.onSpeech(3200)
+        tracker.onSpeech(5700)
         assertEquals(2, tracker.pauses().size)
         assertEquals(5000, tracker.totalPauseMs())
     }
@@ -116,8 +117,8 @@ class VaaniEngineTest {
     @Test
     fun scorerClampsPauseTimeAndSeparatesActiveFromWallClockRate() {
         val res = ReadingScorer.score("one two three four", "one two three four", 10_000, 5_000)
-        assertEquals(4, res.standardWcpm)
-        assertEquals(8, res.activeWcpm)
+        assertEquals(24, res.standardWcpm)
+        assertEquals(48, res.activeWcpm)
         val clamped = ReadingScorer.score("one", "one", 10_000, 20_000)
         assertEquals(9, clamped.pauseSec)
         assertEquals(60, clamped.activeWcpm)
