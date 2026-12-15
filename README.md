@@ -6,21 +6,6 @@
 
 **Submission:** iQOO Builders Cup — Smart Education track.
 
-## Round 1 judging fit
-
-The rubric shown for Round 1 assigns 25 points each to Innovation, Mobile relevance, Feasibility, and Real-world impact. This table points evaluators to the evidence in the running app and repository.
-
-The rubric also says two evaluators read every idea, so the evidence is linked directly to the relevant source, tests, and build workflow.
-
-| Criterion | Read Rover evidence | Where to verify |
-| --- | --- | --- |
-| **Innovation — 25** | Measures word decoding and story understanding separately; combines a pause-resilient word trace, a six-element retell with transcript evidence, and a practical next step. | [Reading engine](android/app/src/main/java/com/vaaniread/app/ReadingEngine.kt), [retell and diagnosis](android/app/src/main/java/com/vaaniread/app/RetellAndDiagnosis.kt), [live app](https://chimerical-pegasus-88ec77.netlify.app) |
-| **Mobile relevance — 25** | Offers both an installable web app and a native Android app for a shared phone, with English, Hindi, and Malayalam content, visual comfort settings, and device-local records. | [Web app](ReadRover-Web/), [Android app](android/app/), [architecture guide](docs/ARCHITECTURE.md) |
-| **Feasibility — 25** | The web demo is live; the Android project builds with the included Gradle wrapper; 7 unit tests pass; GitHub Actions builds and uploads a debug APK. | [Build instructions](docs/ARCHITECTURE.md#run-and-build), [unit tests](android/app/src/test/java/com/vaaniread/app/VaaniEngineTest.kt), [APK workflow](.github/workflows/build-apk.yml), [Actions runs](https://github.com/MathewsV-Manoj/read-rover/actions) |
-| **Real-world impact — 25** | Addresses an identified rural reading gap with a short check for parents or teachers, then suggests an activity. Impact and usability still need validation with children, families, and educators in the field. | [ASER 2024 evidence](https://asercentre.org/wp-content/uploads/2022/12/ASER_2024_Final-Report_25_1_24.pdf#page=188), [demo](https://chimerical-pegasus-88ec77.netlify.app) |
-
-For an evaluator-ready walkthrough and limitations, see the [Round 1 judging brief](docs/JUDGING.md).
-
 ---
 
 ## The problem
@@ -71,6 +56,21 @@ Three children can all "score 60", and need three different things tomorrow:
 | Reads well, misses the facts | **Fast but not careful.** Point back at the line that answers the question. |
 
 That distinction — words or meaning — is the product's core idea. It pairs a word-level reading trace with a retell and follow-up questions so the parent can see evidence for the likely gap.
+
+## Round 1 judging fit
+
+The rubric shown for Round 1 assigns 25 points each to Innovation, Mobile relevance, Feasibility, and Real-world impact. This table points evaluators to the evidence in the running app and repository.
+
+The rubric also says two evaluators read every idea, so the evidence is linked directly to the relevant source, tests, and build workflow.
+
+| Criterion | Read Rover evidence | Where to verify |
+| --- | --- | --- |
+| **Innovation — 25** | Measures word decoding and story understanding separately; combines a pause-resilient word trace, a six-element retell with transcript evidence, and a practical next step. | [Reading engine](android/app/src/main/java/com/vaaniread/app/ReadingEngine.kt), [retell and diagnosis](android/app/src/main/java/com/vaaniread/app/RetellAndDiagnosis.kt), [live app](https://chimerical-pegasus-88ec77.netlify.app) |
+| **Mobile relevance — 25** | Offers both an installable web app and a native Android app for a shared phone, with English, Hindi, and Malayalam content, visual comfort settings, and device-local records. | [Web app](ReadRover-Web/), [Android app](android/app/), [architecture guide](docs/ARCHITECTURE.md) |
+| **Feasibility — 25** | The web demo is live; the Android project builds with the included Gradle wrapper; 7 unit tests pass; GitHub Actions builds and uploads a debug APK. | [Build instructions](docs/ARCHITECTURE.md#run-and-build), [unit tests](android/app/src/test/java/com/vaaniread/app/VaaniEngineTest.kt), [APK workflow](.github/workflows/build-apk.yml), [Actions runs](https://github.com/MathewsV-Manoj/read-rover/actions) |
+| **Real-world impact — 25** | Addresses an identified rural reading gap with a short check for parents or teachers, then suggests an activity. Impact and usability still need validation with children, families, and educators in the field. | [ASER 2024 evidence](https://asercentre.org/wp-content/uploads/2022/12/ASER_2024_Final-Report_25_1_24.pdf#page=188), [demo](https://chimerical-pegasus-88ec77.netlify.app) |
+
+For an evaluator-ready walkthrough and limitations, see the [Round 1 judging brief](docs/JUDGING.md).
 
 ## What the parent actually sees
 
