@@ -63,7 +63,7 @@ Three children can all "score 60", and need three different things tomorrow:
 
 That distinction — words or meaning — is the product's core idea: **show whether the difficulty is decoding, comprehension, or both, then give one practical next step.** The trace and retell provide evidence for the likely gap; the result is **not a diagnosis**.
 
-## Round 1 judging sheet
+## Project evidence at a glance
 
 The criteria and related project evidence are collected here after the problem, solution, and core idea.
 
