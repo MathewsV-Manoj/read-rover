@@ -63,6 +63,17 @@ Three children can all "score 60", and need three different things tomorrow:
 
 That distinction — words or meaning — is the product's core idea: **show whether the difficulty is decoding, comprehension, or both, then give one practical next step.** The trace and retell provide evidence for the likely gap; the result is **not a diagnosis**.
 
+## Round 1 judging sheet
+
+The criteria and related project evidence are collected here after the problem, solution, and core idea.
+
+| Criterion | Read Rover evidence | Where to explore |
+| --- | --- | --- |
+| **Innovation** | **Separates decoding from comprehension** with pause-resilient word tracing, a six-part retell with transcript evidence, and a practical next step. | [Reading engine](android/app/src/main/java/com/vaaniread/app/ReadingEngine.kt), [retell and diagnosis](android/app/src/main/java/com/vaaniread/app/RetellAndDiagnosis.kt), [live app](https://chimerical-pegasus-88ec77.netlify.app) |
+| **Mobile relevance** | **Native Android app and installable web app** for use on a phone, with English, Hindi, and Malayalam content plus visual comfort and focus tools. | [Android app](android/app/), [web app](ReadRover-Web/), [architecture guide](docs/ARCHITECTURE.md) |
+| **Feasibility** | **Working demo, 20 engine unit tests, and a repeatable Android build.** GitHub Actions runs the tests and builds a debug APK. | [Test source](android/app/src/test/java/com/vaaniread/app/VaaniEngineTest.kt), [build workflow](.github/workflows/build-apk.yml), [passing CI run](https://github.com/MathewsV-Manoj/read-rover/actions/runs/49543317871), [demo guide](docs/DEMO_GUIDE.md) |
+| **Real-world impact** | A short check is designed to give a parent or teacher **a likely reading need and a practice activity**. Field impact and usability still need validation. | [ASER 2024 report](https://asercentre.org/wp-content/uploads/2022/12/ASER_2024_Final-Report_25_1_24.pdf#page=188), [live app](https://chimerical-pegasus-88ec77.netlify.app) |
+
 ## What the parent actually sees
 
 - **Words per minute and accuracy**, with the class target next to it, so the number means something.
