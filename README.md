@@ -10,7 +10,7 @@
 
 ## The problem
 
-In rural India, 48.8% of Std V children could read at least a Std II level text in ASER 2024, up from 42.8% in 2022. The survey reached 649,491 children across 17,997 villages in 605 rural districts. The improvement is real, and so is the remaining gap: just over half of Std V children did not reach that reading level. See the [ASER 2024 report](https://asercentre.org/wp-content/uploads/2022/12/ASER_2024_Final-Report_25_1_24.pdf#page=188).
+In rural India, **48.8% of Std V children could read at least a Std II level text** in ASER 2024, up from 42.8% in 2022. The survey reached 649,491 children across 17,997 villages in 605 rural districts. There has been improvement, and still **just over half of Std V children did not reach that reading level**. See the [ASER 2024 report](https://asercentre.org/wp-content/uploads/2022/12/ASER_2024_Final-Report_25_1_24.pdf#page=188).
 
 But the number hides a second, quieter problem.
 
@@ -55,20 +55,20 @@ Three children can all "score 60", and need three different things tomorrow:
 | Fluent reading, thin retell | **Reads the words, misses the meaning.** Ask "why?" and "how do you know?" after every story. |
 | Reads well, misses the facts | **Fast but not careful.** Point back at the line that answers the question. |
 
-That distinction — words or meaning — is the product's core idea. It pairs a word-level reading trace with a retell and follow-up questions so the parent can see evidence for the likely gap.
+That distinction — words or meaning — is the product's core idea: **show whether the difficulty is decoding, comprehension, or both, then give one practical next step.** The trace and retell provide evidence for the likely gap; the result is **not a diagnosis**.
 
 ## Round 1 judging fit
 
-The rubric shown for Round 1 assigns 25 points each to Innovation, Mobile relevance, Feasibility, and Real-world impact. This table points evaluators to the evidence in the running app and repository.
+The Round 1 rubric evaluates four areas: Innovation, Mobile relevance, Feasibility, and Real-world impact. This table points evaluators to evidence in the running app and repository.
 
 The rubric also says two evaluators read every idea, so the evidence is linked directly to the relevant source, tests, and build workflow.
 
 | Criterion | Read Rover evidence | Where to verify |
 | --- | --- | --- |
-| **Innovation — 25** | Measures word decoding and story understanding separately; combines a pause-resilient word trace, a six-element retell with transcript evidence, and a practical next step. | [Reading engine](android/app/src/main/java/com/vaaniread/app/ReadingEngine.kt), [retell and diagnosis](android/app/src/main/java/com/vaaniread/app/RetellAndDiagnosis.kt), [live app](https://chimerical-pegasus-88ec77.netlify.app) |
-| **Mobile relevance — 25** | Offers both an installable web app and a native Android app for a shared phone, with English, Hindi, and Malayalam content, visual comfort settings, and device-local records. | [Web app](ReadRover-Web/), [Android app](android/app/), [architecture guide](docs/ARCHITECTURE.md) |
-| **Feasibility — 25** | The web demo is live; the Android project builds with the included Gradle wrapper; 7 unit tests pass; GitHub Actions builds and uploads a debug APK. | [Build instructions](docs/ARCHITECTURE.md#run-and-build), [unit tests](android/app/src/test/java/com/vaaniread/app/VaaniEngineTest.kt), [APK workflow](.github/workflows/build-apk.yml), [Actions runs](https://github.com/MathewsV-Manoj/read-rover/actions) |
-| **Real-world impact — 25** | Addresses an identified rural reading gap with a short check for parents or teachers, then suggests an activity. Impact and usability still need validation with children, families, and educators in the field. | [ASER 2024 evidence](https://asercentre.org/wp-content/uploads/2022/12/ASER_2024_Final-Report_25_1_24.pdf#page=188), [demo](https://chimerical-pegasus-88ec77.netlify.app) |
+| **Innovation** | **Separates decoding from comprehension** using a pause-resilient word trace, a six-element retell with transcript evidence, and a practical next step. | [Reading engine](android/app/src/main/java/com/vaaniread/app/ReadingEngine.kt), [retell and diagnosis](android/app/src/main/java/com/vaaniread/app/RetellAndDiagnosis.kt), [live app](https://chimerical-pegasus-88ec77.netlify.app) |
+| **Mobile relevance** | **Native Android and installable PWA** for a shared phone, with English, Hindi, and Malayalam content, visual comfort settings, and device-local records. | [Web app](ReadRover-Web/), [Android app](android/app/), [architecture guide](docs/ARCHITECTURE.md) |
+| **Feasibility** | **Live demo, 7 passing unit tests, repeatable Android build, and CI APK artifact.** The artifact is a debug APK. | [Build instructions](docs/ARCHITECTURE.md#run-and-build), [unit tests](android/app/src/test/java/com/vaaniread/app/VaaniEngineTest.kt), [APK workflow](.github/workflows/build-apk.yml), [Actions runs](https://github.com/MathewsV-Manoj/read-rover/actions) |
+| **Real-world impact** | A short check gives parents or teachers **a likely reading need and an activity to try**. **Impact and usability still need field validation.** | [ASER 2024 evidence](https://asercentre.org/wp-content/uploads/2022/12/ASER_2024_Final-Report_25_1_24.pdf#page=188), [demo](https://chimerical-pegasus-88ec77.netlify.app) |
 
 For an evaluator-ready walkthrough and limitations, see the [Round 1 judging brief](docs/JUDGING.md).
 
