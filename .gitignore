@@ -1,0 +1,12 @@
+*.iml
+.gradle/
+local.properties
+.idea/
+build/
+app/build/
+release.jks
+*.jks
+*.apk
+*.log
+.DS_Store
+hs_err_pid*

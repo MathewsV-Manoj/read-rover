@@ -1,0 +1,9 @@
+{
+  "name": "Read Rover — Inclusive Oral Reading Check",
+  "short_name": "Read Rover",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1d4ed8",
+  "description": "Classroom oral reading fluency and comprehension check with Neon PostgreSQL sync."
+}

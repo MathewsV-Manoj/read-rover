@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Read Rover — Inclusive Oral Reading & Comprehension Check</title>
+<link rel="manifest" href="./manifest.json" />
+<meta name="theme-color" content="#1d4ed8" />
+<style>
+  :root {
+    --bg: #f8fafc; --card: #ffffff; --ink: #0f172a; --ink-soft: #475569;
+    --accent: #1d4ed8; --accent-ink: #ffffff; --border: #e2e8f0;
+    --font-scale: 1; --letter-spacing: normal; --word-spacing: normal;
+    --line-height: 1.6; --font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: var(--font-family); background: var(--bg); color: var(--ink);
+    font-size: calc(16px * var(--font-scale)); letter-spacing: var(--letter-spacing);
+    word-spacing: var(--word-spacing); line-height: var(--line-height);
+  }
+  body.dyslexia-mode {
+    --font-family: Verdana, Arial, Tahoma, sans-serif;
+    --letter-spacing: 0.06em; --word-spacing: 0.16em; --line-height: 1.95;
+  }
+  .shell { max-width: 860px; margin: 0 auto; padding: 18px 16px 60px; position: relative; z-index: 1; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .topbar h1 { margin: 0; font-size: 1.45em; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+    padding: 18px; margin-bottom: 14px; box-shadow: 0 3px 12px rgba(15,23,42,0.05);
+  }
+  .comfort-bar { background: var(--card); border: 2px solid var(--accent); border-radius: 16px; padding: 12px 14px; margin-bottom: 14px; }
+  .swatch-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .swatch { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; border: 2px solid var(--border); cursor: pointer; font-size: 0.84em; font-weight: 700; }
+  .swatch.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(29,78,216,0.22); }
+  .swatch-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.25); display: inline-block; }
+  .soft { color: var(--ink-soft); font-size: 0.9em; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row > * { flex: 1; min-width: 115px; }
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .pill { padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); font-weight: 600; font-size: 0.88em; cursor: pointer; }
+  .pill.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button { background: var(--accent); color: var(--accent-ink); border: none; border-radius: 12px; padding: 11px 14px; font-size: 0.95em; font-weight: 600; cursor: pointer; transition: transform .1s, opacity .15s; }
+  button:hover { opacity: 0.92; }
+  button:active { transform: scale(0.98); }
+  button.secondary { background: transparent; color: var(--ink); border: 1px solid var(--border); }
+  button.danger { background: #dc2626; color: #fff; }
+  button.small { padding: 6px 11px; font-size: 0.82em; border-radius: 10px; }
+  input[type="text"], input[type="number"], textarea, select {
+    width: 100%; padding: 10px 12px; margin: 6px 0 10px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--ink); font-size: 1em; font-family: inherit;
+  }
+  .passage-box { font-size: 1.25em; line-height: 2; padding: 16px; border-radius: 14px; background: var(--bg); border: 1px solid var(--border); }
+  .sent-chunk { display: inline; padding: 3px 4px; border-radius: 8px; transition: opacity 0.2s, background 0.2s; }
+  .ruler-on .sent-chunk { opacity: 0.35; cursor: pointer; }
+  .ruler-on .sent-chunk.focused { opacity: 1; background: rgba(250, 204, 21, 0.24); }
+  .live-w { padding: 1px 3px; border-radius: 5px; transition: background 0.12s, color 0.12s; }
+  .live-w.done { color: #15803d; background: rgba(22, 163, 74, 0.14); }
+  .live-w.curr { background: rgba(29, 78, 216, 0.22); font-weight: 700; }
+  .progress-bar { height: 10px; background: var(--border); border-radius: 999px; overflow: hidden; margin: 8px 0; }
+  .progress-fill { height: 100%; background: var(--accent); transition: width 0.35s ease; }
+  .meter-wrap { height: 8px; background: var(--border); border-radius: 999px; overflow: hidden; margin: 8px 0 10px; }
+  .meter-fill { height: 100%; width: 0%; background: #16a34a; transition: width 60ms linear; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.78em; font-weight: 700; background: var(--bg); border: 1px solid var(--border); color: var(--ink-soft); }
+  .trace-word { display: inline-block; margin: 2px 5px 2px 0; padding: 2px 5px; border-radius: 6px; cursor: pointer; font-size: 1.15em; }
+  .trace-word:hover { background: rgba(100,116,139,0.16); }
+  .w-correct { color: #15803d; }
+  .w-sub { color: #d97706; text-decoration: underline; text-decoration-thickness: 2px; }
+  .w-missed { color: #dc2626; text-decoration: line-through; text-decoration-thickness: 2px; }
+  .w-unreached { color: #94a3b8; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 0.9em; z-index: 999; display: none; box-shadow: 0 6px 18px rgba(0,0,0,0.25); }
+  .status-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--bg); border: 1px solid var(--border); font-weight: 600; margin-bottom: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; }
+  .dot.live { background: #dc2626; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .mcq-opt { display: block; padding: 9px 12px; margin: 6px 0; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+  .center { text-align: center; }
+  .stars { font-size: 2em; color: #f59e0b; letter-spacing: 5px; }
+  .evidence-row { padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .evidence-row:last-child { border-bottom: none; }
+  .mascot-banner { display: flex; align-items: center; gap: 14px; cursor: pointer; padding: 12px 14px; border-radius: 16px; background: var(--bg); border: 1px solid var(--border); margin-bottom: 12px; }
+  .mascot-svg { width: 84px; height: 84px; flex-shrink: 0; animation: owlFloat 2.8s ease-in-out infinite; }
+  body.dyslexia-mode .mascot-svg { animation: none; }
+  .mascot-svg.wiggle { animation: owlWiggle 0.45s ease-in-out; }
+  .owl-eye-lid { transform-origin: center; animation: blink 4.2s infinite; }
+  @keyframes owlFloat { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-5px); } }
+  @keyframes owlWiggle { 0%,100% { transform: rotate(0deg) scale(1); } 25% { transform: rotate(-10deg) scale(1.08); } 75% { transform: rotate(10deg) scale(1.08); } }
+  @keyframes blink { 0%,94%,100% { transform: scaleY(0); } 97% { transform: scaleY(1); } }
+  .speech-bubble { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px; flex: 1; font-size: 0.93em; }
+  .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .stacked-bar { display: flex; height: 22px; border-radius: 999px; overflow: hidden; background: var(--border); margin: 10px 0; }
+  .sb-seg { height: 100%; transition: width 0.4s ease; }
+  .report-box { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-top: 10px; }
+  .signal-card { border-left: 5px solid #3b82f6; background: var(--bg); border-radius: 12px; padding: 12px 14px; margin-top: 10px; }
+  .signal-card.watch { border-left-color: #d97706; }
+  .signal-card.followup { border-left-color: #6366f1; }
+  .signal-card.low { border-left-color: #16a34a; }
+  .meter-score { height: 10px; border-radius: 999px; background: var(--border); overflow: hidden; margin: 6px 0; }
+  .meter-score-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+  .sticker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 10px; margin-top: 10px; }
+  .sticker { text-align: center; padding: 12px 8px; border-radius: 14px; border: 2px solid var(--border); background: var(--bg); transition: transform 0.15s; }
+  .sticker.unlocked { border-color: #f59e0b; background: rgba(245, 158, 11, 0.08); cursor: pointer; }
+  .sticker.unlocked:hover { transform: translateY(-2px); }
+  .sticker.equipped { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(29,78,216,0.25); }
+  .sticker.locked { opacity: 0.45; filter: grayscale(1); }
+  .sticker-icon { font-size: 2.1em; line-height: 1.2; }
+  .sticker-title { font-size: 0.82em; font-weight: 700; margin-top: 4px; }
+  .dropzone { border: 2px dashed var(--accent); border-radius: 14px; padding: 20px; text-align: center; background: var(--bg); margin: 10px 0; cursor: pointer; }
+  .dropzone.drag { background: rgba(29, 78, 216, 0.1); }
+  .flashcard { text-align: center; padding: 28px 18px; border-radius: 18px; border: 2px dashed var(--accent); background: var(--bg); margin: 12px 0; }
+  .flashword { font-size: 2.2em; font-weight: 800; letter-spacing: 0.04em; margin: 10px 0; }
+  #confettiCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 998; width: 100%; height: 100%; }
+  @media print {
+    .no-print, button, .mascot-banner, .comfort-bar { display: none !important; }
+    body { background: #ffffff !important; color: #000000 !important; }
+    .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+<div class="shell" id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// Clean up any leftover legacy VaaniRead browser keys
+['vaaniread_web_v1','vaaniread_web_v2','vaaniread_web_v3'].forEach(k => localStorage.removeItem(k));
+
+const LANGS = {
+  en: { code: 'en', label: 'English', locale: 'en-IN' },
+  hi: { code: 'hi', label: 'हिन्दी (Hindi)', locale: 'hi-IN' },
+  ml: { code: 'ml', label: 'മലയാളം (Malayalam)', locale: 'ml-IN' }
+};
+
+const THEMES = {
+  SUNNY: { label: 'Sunny', dot: '#f8fafc', bg: '#f8fafc', card: '#ffffff', ink: '#0f172a', soft: '#475569', accent: '#1d4ed8', accentInk: '#ffffff', border: '#e2e8f0' },
+  CALM_CREAM: { label: 'Calm Cream (Dyslexia)', dot: '#f6e7c1', bg: '#faf3e0', card: '#fffbf0', ink: '#1f2937', soft: '#4b5563', accent: '#b45309', accentInk: '#ffffff', border: '#e7d9b8' },
+  SOFT_BLUE: { label: 'Soft Sky (Dyslexia)', dot: '#dbeafe', bg: '#eff6ff', card: '#f8fbff', ink: '#1e293b', soft: '#475569', accent: '#1d4ed8', accentInk: '#ffffff', border: '#bfdbfe' },
+  MINT: { label: 'Soft Mint', dot: '#d1fae5', bg: '#ecfdf5', card: '#f7fefb', ink: '#064e3b', soft: '#047857', accent: '#059669', accentInk: '#ffffff', border: '#a7f3d0' },
+  NIGHT: { label: 'Night', dot: '#0f172a', bg: '#0f172a', card: '#1e293b', ink: '#f8fafc', soft: '#cbd5e1', accent: '#38bdf8', accentInk: '#0f172a', border: '#334155' },
+  HIGH_CONTRAST: { label: 'High Contrast', dot: '#facc15', bg: '#000000', card: '#111111', ink: '#ffffff', soft: '#fde047', accent: '#facc15', accentInk: '#000000', border: '#facc15' }
+};
+
+const BUILT_IN_PASSAGES = [
+  { id: 'en-1-1', title: 'The Red Kite', grade: 1, lang: 'en', emoji: '🪁', text: 'Anu had a big red kite. She ran to the open park with her dog. A soft wind blew up high. The kite went up into the blue sky. Anu smiled because her kite flew so well.' },
+  { id: 'en-1-2', title: 'Milo the Wet Pup', grade: 1, lang: 'en', emoji: '🐶', text: 'Milo is a small brown pup. He saw a mud puddle near the gate. Milo jumped right in and got wet. Sam brought a warm yellow towel and dried him. Now Milo is clean and happy.' },
+  { id: 'en-2-1', title: 'The Lost Lunchbox', grade: 2, lang: 'en', emoji: '🍱', text: 'Ravi could not find his blue lunchbox after the morning bell. He looked under his desk and inside his school bag. His friend Sara saw a blue box on the bus seat and ran to return it. Ravi shared his sweet mangoes with Sara to thank her.' },
+  { id: 'en-2-2', title: 'The Mango Seed', grade: 2, lang: 'en', emoji: '🌱', text: 'Tara ate a ripe mango on a sunny afternoon. She washed the seed and planted it in soft soil near the fence. Every evening she poured a cup of fresh water over the spot. After two weeks a tiny green leaf poked out, making Tara cheer.' },
+  { id: 'en-3-1', title: 'The Broken Bridge', grade: 3, lang: 'en', emoji: '🌉', text: 'Raju lived near a small stream. Every morning he walked across a wooden plank to reach his school. After heavy rain one night, the water rose and washed the plank away. Raju and his sister fetched two strong bamboo poles from their yard. Together with a neighbour, they tied the poles tight so every child could cross safely again.' },
+  { id: 'en-3-2', title: 'The Sparrow in the Classroom', grade: 3, lang: 'en', emoji: '🐦', text: 'One windy Tuesday, a small brown sparrow flew through the open classroom window. The bird fluttered near the ceiling fan and looked frightened. Our teacher quickly switched off the fan and asked everyone to sit still and quiet. When Maya opened the back door wide, the sparrow glided safely back to the neem tree outside.' },
+  { id: 'en-4-1', title: 'The Singing Stone', grade: 4, lang: 'en', emoji: '🪨', text: 'A farmer found a smooth grey stone in his dry field. Because it felt cool in the hot sun, he carried it home and placed it beside his door. Late at night he heard a soft humming sound coming from the yard. When morning arrived, the stone had vanished, and a clear spring of water bubbled up in its place. The farmer smiled because his crops would never thirst again.' },
+  { id: 'en-4-2', title: 'The Bicycle Bell', grade: 4, lang: 'en', emoji: '🚲', text: 'Arjun loved riding his silver bicycle down the narrow village lane, but its rusty bell had stopped ringing. One morning he nearly bumped into an old potter carrying clay lamps. Feeling sorry, Arjun saved his pocket coins and bought a bright brass bell from the cycle shop. From that day on, he rang early before every turn so pedestrians always heard him coming.' },
+  { id: 'en-5-1', title: 'The School Garden Clock', grade: 5, lang: 'en', emoji: '☀️', text: 'Meera noticed that the school clock had stopped working before the summer exams. Without a bell on time, classes ran late and everyone grew confused. During the lunch break she planted a straight stick in the sunny courtyard and marked its shadow every hour with white chalk. Soon the younger students checked the shadow clock before every period. The headmaster praised her because a simple idea solved a whole school problem.' },
+  { id: 'en-5-2', title: 'The Rainwater Tank', grade: 5, lang: 'en', emoji: '💧', text: 'Every April the school handpump slowed to a trickle, leaving the vegetable garden dry and dusty. Class Five decided to study where all the monsoon rain disappeared. They noticed water pouring off the tin roof straight into the roadside drain. With help from a local plumber, the students fitted a wide gutter and a filter leading into a clean storage drum. The next summer their spinach and tomatoes stayed green all season.' },
+  { id: 'en-6-1', title: 'The Midnight Train Signal', grade: 6, lang: 'en', emoji: '🚂', text: 'During a fierce coastal storm, a fallen coconut tree snapped the wire feeding the small railway crossing lamp near Kabir’s house. He knew the midnight express would pass the bend in twenty minutes, where drivers relied on that amber light to slow down. Remembering his grandfather’s kerosene lantern, Kabir wrapped red cellophane from a sweet box around the glass and walked with his father to the stationmaster’s cabin. Together they signalled the approaching engine in time, preventing a dangerous derailment.' },
+  { id: 'en-7-1', title: 'The Library Beneath the Banyan', grade: 7, lang: 'en', emoji: '📚', text: 'When the town’s only public library closed for roof repairs, younger children in Devika’s neighbourhood stopped borrowing storybooks altogether. Worried that her neighbours would lose their reading habit over the holidays, Devika collected thirty worn paperbacks from older cousins and arranged them inside two painted wooden crates beneath the banyan tree. She created a simple notebook register where anyone could borrow a book for a week by writing their name and favourite sentence. Within a month, grandparents began donating magazines and children gathered every evening to debate endings, proving that a library is built by readers rather than walls.' },
+  { id: 'hi-1-1', title: 'लाल पतंग (The Red Kite)', grade: 1, lang: 'hi', emoji: '🪁', text: 'अमन के पास एक लाल पतंग थी। वह छत पर गया। ठंडी हवा चली और पतंग आसमान में ऊपर उड़ गई। अमन बहुत खुश हुआ।' },
+  { id: 'hi-2-1', title: 'मीठा आम (The Sweet Mango)', grade: 2, lang: 'hi', emoji: '🥭', text: 'नीतू बगीचे में खेल रही थी। पेड़ से एक पीला आम नीचे गिरा। नीतू ने आम धोया और अपनी छोटी बहन को भी आधा दिया। दोनों ने मिलकर मीठा आम खाया।' },
+  { id: 'hi-3-1', title: 'चिड़िया और घड़ा (Bird and Pot)', grade: 3, lang: 'hi', emoji: '🐦', text: 'गर्मी के दिन में एक छोटी चिड़िया बहुत प्यासी थी। उसने आँगन में एक मिट्टी का घड़ा देखा। घड़े में पानी बहुत नीचे था। चिड़िया ने पास से छोटे कंकड़ उठाए और एक-एक करके घड़े में डाले। धीरे-धीरे पानी ऊपर आ गया। चिड़िया ने पानी पिया और खुशी से उड़ गई।' },
+  { id: 'hi-4-1', title: 'स्कूल का बगीचा (School Garden)', grade: 4, lang: 'hi', emoji: '🌻', text: 'कक्षा चार के बच्चों ने स्कूल के कोने में फूलों के बीज बोए। वे रोज़ सुबह पौधों को पानी देते और सूखे पत्ते हटाते थे। एक महीने बाद वहाँ रंग-बिरंगे सूरजमुखी खिल उठे। तितलियाँ आने लगीं और पूरा स्कूल सुंदर दिखने लगा क्योंकि सभी ने मिलकर मेहनत की थी।' },
+  { id: 'hi-5-1', title: 'बरसात का पानी (Saving Rainwater)', grade: 5, lang: 'hi', emoji: '🌧️', text: 'गर्मियों में गाँव के कुएँ का पानी कम हो जाता था। मीना ने विज्ञान की किताब में वर्षा जल संचयन के बारे में पढ़ा। उसने अपने पिता के साथ मिलकर छत से एक पाइप लगाया और बारिश का साफ पानी टंकी में जमा किया। अगली गर्मी में उनके घर में पानी की कमी नहीं हुई।' },
+  { id: 'ml-1-1', title: 'ചുവന്ന പന്ത് (The Red Ball)', grade: 1, lang: 'ml', emoji: '⚽', text: 'അപ്പുവിന് ഒരു ചുവന്ന പന്ത് ഉണ്ട്. അവൻ മുറ്റത്ത് പന്ത് തട്ടി കളിച്ചു. പന്ത് പൂന്തോട്ടത്തിൽ പോയി വീണു. അമ്മ പന്ത് എടുത്തു കൊടുത്തു. അപ്പു ചിരിച്ചു.' },
+  { id: 'ml-2-1', title: 'കുഞ്ഞു പൂച്ച (The Little Kitten)', grade: 2, lang: 'ml', emoji: '🐱', text: 'മീനുവിന്റെ വീട്ടിൽ ഒരു വെള്ള പൂച്ചക്കുട്ടി വന്നു. അതിന് നല്ല വിശപ്പുണ്ടായിരുന്നു. മീനു ഒരു പാത്രത്തിൽ കുറച്ച് പാൽ കൊടുത്തു. പൂച്ചക്കുട്ടി പാൽ കുടിച്ച് സന്തോഷത്തോടെ ഉറങ്ങി.' },
+  { id: 'ml-3-1', title: 'മഴയും കടലാസ് തോണിയും (Paper Boat)', grade: 3, lang: 'ml', emoji: '⛵', text: 'വൈകുന്നേരം വലിയ മഴ പെയ്തു. മുറ്റത്ത് ചെറിയ വെള്ളച്ചാൽ ഒഴുകി. അമ്മു പഴയ പുസ്തകത്തിൽ നിന്ന് ഒരു കടലാസ് തോണി ഉണ്ടാക്കി. അവൾ തോണി വെള്ളത്തിൽ ഇട്ടു. തോണി വേഗത്തിൽ ഒഴുകി ഗേറ്റിനടുത്ത് എത്തി. അമ്മുവും അനുജനും കൈയടിച്ച് ചിരിച്ചു.' },
+  { id: 'ml-4-1', title: 'മാമ്പഴക്കാലം (Mango Season)', grade: 4, lang: 'ml', emoji: '🥭', text: 'വേനൽ അവധിക്ക് അരുൺ മുത്തശ്ശിയുടെ വീട്ടിൽ പോയി. മുറ്റത്തെ വലിയ മാവിൽ നിറയെ പഴുത്ത മാങ്ങകൾ ഉണ്ടായിരുന്നു. കാറ്റ് വീശിയപ്പോൾ രണ്ടു മാങ്ങകൾ താഴെ വീണു. അരുൺ അവ കഴുകി കൂട്ടുകാരുമായി പങ്കിട്ടു കഴിച്ചു. പങ്കിട്ടു കഴിക്കുമ്പോൾ രുചി കൂടുമെന്ന് മുത്തശ്ശി പറഞ്ഞു.' },
+  { id: 'ml-5-1', title: 'സ്കൂൾ വായനശാല (School Library)', grade: 5, lang: 'ml', emoji: '📖', text: 'അഞ്ചാം ക്ലാസിലെ കുട്ടികൾ ചേർന്ന് ക്ലാസിൽ ഒരു ചെറിയ വായനമൂല തുടങ്ങി. എല്ലാവരും വീട്ടിൽ നിന്ന് ഓരോ കഥാപുസ്തകം കൊണ്ടുവന്നു. ആഴ്ചയിൽ ഒരിക്കൽ അവർ വായിച്ച കഥകൾ കൂട്ടുകാരോട് പറഞ്ഞു. അധികം താമസിയാതെ എല്ലാവർക്കും വായന വളരെ ഇഷ്ടമായി.' }
+];
+
+const STORY_KEYS = {
+  'en-1-1': { WHO:['anu','dog'], WHERE:['park','sky'], PROBLEM:['wind','kite'], EVENTS:['ran','blew','flew','went up'], ENDING:['smiled','flew well','blue sky'], WHY:['because','wind','happy','flew'] },
+  'en-1-2': { WHO:['milo','pup','sam'], WHERE:['gate','puddle'], PROBLEM:['mud','wet','puddle'], EVENTS:['jumped','towel','dried'], ENDING:['clean','happy'], WHY:['warm towel','dried','because','care'] },
+  'en-2-1': { WHO:['ravi','sara','friend'], WHERE:['desk','bag','bus','school'], PROBLEM:['lost','could not find','lunchbox'], EVENTS:['looked','saw','ran','return'], ENDING:['shared','mangoes','thank'], WHY:['kind','thank','friend','because'] },
+  'en-2-2': { WHO:['tara'], WHERE:['soil','fence','sunny'], PROBLEM:['seed','mango'], EVENTS:['washed','planted','water','every evening'], ENDING:['green leaf','poked out','cheer'], WHY:['watered','care','grew','because'] },
+  'en-3-1': { WHO:['raju','sister','neighbour','neighbor','children'], WHERE:['stream','school','yard','bridge','plank'], PROBLEM:['rain','washed away','water rose','broken','gone'], EVENTS:['bamboo','poles','fetched','tied','built'], ENDING:['cross safely','crossed','reach school','fixed'], WHY:['together','helped','teamwork','because','safely'] },
+  'en-3-2': { WHO:['sparrow','bird','teacher','maya'], WHERE:['classroom','window','tree','back door'], PROBLEM:['flew in','fan','frightened','windy'], EVENTS:['switched off','sit still','quiet','opened door'], ENDING:['glided','safely','neem tree','outside'], WHY:['quiet','fan off','safe','because','not scare'] },
+  'en-4-1': { WHO:['farmer','man'], WHERE:['field','home','door','yard'], PROBLEM:['dry field','smooth stone','hot sun','found a stone'], EVENTS:['carried','placed','night','humming','soft sound','heard'], ENDING:['vanished','gone','spring','water','bubbled'], WHY:['because','crops','magic','thirst','turned into water'] },
+  'en-4-2': { WHO:['arjun','potter'], WHERE:['lane','village','shop'], PROBLEM:['rusty bell','stopped ringing','nearly bumped','clay lamps'], EVENTS:['saved','coins','bought','brass bell','rang'], ENDING:['heard him','every turn','safe'], WHY:['sorry','safety','warn','because','pedestrians'] },
+  'en-5-1': { WHO:['meera','students','headmaster'], WHERE:['school','courtyard','sunny'], PROBLEM:['clock stopped','bell','ran late','confused','exams'], EVENTS:['stick','shadow','chalk','marked','every hour'], ENDING:['shadow clock','checked','praised','solved'], WHY:['because','simple idea','sun moves','tell time'] },
+  'en-5-2': { WHO:['class five','students','plumber'], WHERE:['school','garden','roof','drain'], PROBLEM:['handpump','trickle','dry','dusty','water lost'], EVENTS:['studied','gutter','filter','storage drum','monsoon'], ENDING:['spinach','tomatoes','green','summer'], WHY:['saved rain','rainwater','because','reuse'] },
+  'en-6-1': { WHO:['kabir','father','stationmaster','drivers'], WHERE:['railway','crossing','cabin','coastal'], PROBLEM:['storm','coconut tree','snapped wire','lamp out','midnight express'], EVENTS:['lantern','red cellophane','wrapped','walked','signalled'], ENDING:['in time','stopped','prevented','derailment'], WHY:['amber light','red means stop','because','warn driver'] },
+  'en-7-1': { WHO:['devika','children','cousins','grandparents'], WHERE:['town','neighbourhood','banyan tree','library'], PROBLEM:['library closed','roof repairs','stopped borrowing'], EVENTS:['collected','paperbacks','wooden crates','notebook register'], ENDING:['donating','debated endings','gathered','reading'], WHY:['readers not walls','habit','community','because'] },
+  'hi-1-1': { WHO:['अमन','aman'], WHERE:['छत','आसमान'], PROBLEM:['पतंग','हवा'], EVENTS:['गया','हवा चली','उड़ गई'], ENDING:['खुश','ऊपर'], WHY:['हवा','पतंग उड़ी','खुशी'] },
+  'hi-2-1': { WHO:['नीतू','बहन'], WHERE:['बगीचे','पेड़'], PROBLEM:['आम गिरा','पीला आम'], EVENTS:['धोया','आधा दिया'], ENDING:['मिलकर खाया','मीठा आम'], WHY:['प्यार','बाँटकर','बहन'] },
+  'hi-3-1': { WHO:['चिड़िया','पक्षी','bird'], WHERE:['आँगन','घड़ा','pot'], PROBLEM:['प्यासी','पानी नीचे','गर्मी'], EVENTS:['कंकड़','डाले','उठाए'], ENDING:['पानी ऊपर','पिया','उड़ गई'], WHY:['बुद्धि','क्योंकि','मेहनत','कंकड़ से'] },
+  'hi-4-1': { WHO:['बच्चों','तितलियाँ'], WHERE:['स्कूल','कोने','बगीचा'], PROBLEM:['बीज बोए','पत्ते हटाते'], EVENTS:['पानी देते','रोज़ सुबह'], ENDING:['सूरजमुखी','खिल उठे','सुंदर'], WHY:['क्योंकि','मिलकर','मेहनत'] },
+  'hi-5-1': { WHO:['मीना','पिता'], WHERE:['गाँव','कुएँ','छत','टंकी'], PROBLEM:['पानी कम','गर्मियों'], EVENTS:['किताब','पाइप लगाया','जमा किया'], ENDING:['कमी नहीं हुई','साफ पानी'], WHY:['वर्षा जल','संचयन','बचाया'] },
+  'ml-1-1': { WHO:['അപ്പു','അമ്മ'], WHERE:['മുറ്റത്ത്','പൂന്തോട്ടത്തിൽ'], PROBLEM:['പന്ത് വീണു','പൂന്തോട്ടത്തിൽ'], EVENTS:['കളിച്ചു','എടുത്തു കൊടുത്തു'], ENDING:['ചിരിച്ചു'], WHY:['സന്തോഷം','അമ്മ സഹായിച്ചു'] },
+  'ml-2-1': { WHO:['മീനു','പൂച്ചക്കുട്ടി'], WHERE:['വീട്ടിൽ','പാത്രത്തിൽ'], PROBLEM:['വിശപ്പ്','വിശപ്പുണ്ടായിരുന്നു'], EVENTS:['പാൽ കൊടുത്തു','കുടിച്ചു'], ENDING:['ഉറങ്ങി','സന്തോഷത്തോടെ'], WHY:['ദയ','വിശപ്പ് മാറി'] },
+  'ml-3-1': { WHO:['അമ്മു','അനുജൻ','ammu'], WHERE:['മുറ്റത്ത്','ഗേറ്റിനടുത്ത്','വെള്ളച്ചാൽ'], PROBLEM:['വലിയ മഴ','മഴ പെയ്തു'], EVENTS:['കടലാസ് തോണി','ഉണ്ടാക്കി','വെള്ളത്തിൽ ഇട്ടു'], ENDING:['ഒഴുകി','ചിരിച്ചു','കൈയടിച്ച്'], WHY:['സന്തോഷം','കളിക്കാൻ','ഒഴുക്ക്'] },
+  'ml-4-1': { WHO:['അരുൺ','മുത്തശ്ശി','കൂട്ടുകാർ'], WHERE:['വീട്ടിൽ','മുറ്റത്തെ','മാവിൽ'], PROBLEM:['കാറ്റ്','മാങ്ങകൾ വീണു'], EVENTS:['കഴുകി','പങ്കിട്ടു കഴിച്ചു'], ENDING:['രുചി കൂടും','കഴിച്ചു'], WHY:['പങ്കിട്ടു','സ്നേഹം','രുചി'] },
+  'ml-5-1': { WHO:['കുട്ടികൾ','കൂട്ടുകാർ'], WHERE:['ക്ലാസിൽ','വായനമൂല'], PROBLEM:['വായനമൂല തുടങ്ങി','പുസ്തകം'], EVENTS:['കഥാപുസ്തകം','കൊണ്ടുവന്നു','കഥകൾ പറഞ്ഞു'], ENDING:['വായന ഇഷ്ടമായി'], WHY:['ഒരുമിച്ച്','പങ്കുവെച്ചു','കഥകൾ'] }
+};
+
+const QUESTIONS = {
+  'en-1-1': [{ kind:'LITERAL', text:'What colour was Anu’s kite?', options:['Red','Green','Yellow'], correctIndex:0 }, { kind:'INFERENCE', text:'Why did Anu go to an open park instead of staying indoors?', options:['Kites need wind and open space to fly','Her dog was sleeping inside','It was raining hard'], correctIndex:0 }],
+  'en-1-2': [{ kind:'LITERAL', text:'What did Sam use to dry Milo?', options:['A warm yellow towel','A blue blanket','Big leaves'], correctIndex:0 }, { kind:'INFERENCE', text:'How did Milo probably feel about jumping in the puddle?', options:['Playful and excited','Scared of the gate','Too sleepy to move'], correctIndex:0 }],
+  'en-2-1': [{ kind:'LITERAL', text:'Where did Sara find Ravi’s lunchbox?', options:['On the bus seat','Under the desk','In the playground'], correctIndex:0 }, { kind:'INFERENCE', text:'Why did Ravi share his mangoes with Sara?', options:['To show gratitude for her kindness','Because he did not like mangoes','Because the teacher told him to'], correctIndex:0 }],
+  'en-2-2': [{ kind:'LITERAL', text:'How long did it take for the tiny green leaf to appear?', options:['Two weeks','One night','Six months'], correctIndex:0 }, { kind:'INFERENCE', text:'Why did Tara water the seed every evening?', options:['Seeds need regular water to sprout and grow','To wash the fence clean','Because she had no cup'], correctIndex:0 }],
+  'en-3-1': [{ kind:'LITERAL', text:'What did Raju and his sister fetch from their yard?', options:['Two strong bamboo poles','Heavy bricks','A wooden boat'], correctIndex:0 }, { kind:'INFERENCE', text:'Why did they ask a neighbour to help tie the poles?', options:['To make sure the crossing was sturdy and safe for everyone','Because Raju forgot where school was','Because the stream dried up'], correctIndex:0 }],
+  'en-3-2': [{ kind:'LITERAL', text:'What did the teacher turn off first?', options:['The ceiling fan','The classroom lights','The radio'], correctIndex:0 }, { kind:'INFERENCE', text:'Why did everyone sit still and quiet?', options:['Loud noise or movement would scare the sparrow further','It was nap time','The teacher was taking a test'], correctIndex:0 }],
+  'en-4-1': [{ kind:'LITERAL', text:'Where did the farmer place the cool grey stone?', options:['Inside his kitchen','Beside his door','Under a tree'], correctIndex:1 }, { kind:'INFERENCE', text:'Why was the spring of water so valuable to the farmer?', options:['His field was dry and crops needed water','He wanted to sell stones','He enjoyed humming sounds'], correctIndex:0 }],
+  'en-4-2': [{ kind:'LITERAL', text:'Who did Arjun nearly bump into in the narrow lane?', options:['An old potter carrying clay lamps','A bus driver','His school teacher'], correctIndex:0 }, { kind:'INFERENCE', text:'Why was ringing the bell early before turns a smart habit?', options:['It gives walkers time to step safely aside','It makes the bicycle go faster','It polishes the brass'], correctIndex:0 }],
+  'en-5-1': [{ kind:'LITERAL', text:'What did Meera use to mark the stick shadow each hour?', options:['White chalk','Red paint','Small pebbles'], correctIndex:0 }, { kind:'INFERENCE', text:'Why would Meera’s shadow clock stop working on a cloudy day?', options:['Shadows need direct sunlight to show clearly','The chalk would blow away','The stick would shrink'], correctIndex:0 }],
+  'en-5-2': [{ kind:'LITERAL', text:'Where was the monsoon roof water going before the project?', options:['Straight into the roadside drain','Into the school kitchen','Into a swimming pool'], correctIndex:0 }, { kind:'INFERENCE', text:'Why did the students include a filter before the storage drum?', options:['To keep leaves and dirt out of the collected rainwater','To make the water hotter','To paint the drum green'], correctIndex:0 }],
+  'en-6-1': [{ kind:'LITERAL', text:'What broke the wire to the railway crossing lamp?', options:['A fallen coconut tree during a storm','A passing truck','A flock of birds'], correctIndex:0 }, { kind:'INFERENCE', text:'Why did Kabir wrap red cellophane around the kerosene lantern?', options:['Red light is a universal warning signal for trains to stop','Red glass burns brighter in rain','He wanted to decorate the cabin'], correctIndex:0 }],
+  'en-7-1': [{ kind:'LITERAL', text:'How did children borrow a book from Devika’s banyan-tree crates?', options:['By writing their name and favourite sentence in a notebook','By paying ten rupees','By bringing a library card'], correctIndex:0 }, { kind:'INFERENCE', text:'What does the ending mean by "a library is built by readers rather than walls"?', options:['A shared community love for books matters more than a building','Walls keep books from getting wet','Banyan trees grow faster than buildings'], correctIndex:0 }],
+  'hi-1-1': [{ kind:'LITERAL', text:'अमन की पतंग किस रंग की थी?', options:['लाल','नीली','काली'], correctIndex:0 }, { kind:'INFERENCE', text:'पतंग ऊपर क्यों उड़ सकी?', options:['क्योंकि ठंडी हवा चल रही थी','क्योंकि बारिश हो रही थी','क्योंकि रात हो गई थी'], correctIndex:0 }],
+  'hi-2-1': [{ kind:'LITERAL', text:'नीतू ने आधा आम किसे दिया?', options:['अपनी छोटी बहन को','अपने दोस्त को','चिड़िया को'], correctIndex:0 }, { kind:'INFERENCE', text:'नीतू ने खाने से पहले आम क्यों धोया?', options:['ताकि मिट्टी और गंदगी साफ हो जाए','ताकि आम हरा हो जाए','क्योंकि आम गर्म था'], correctIndex:0 }],
+  'hi-3-1': [{ kind:'LITERAL', text:'चिड़िया ने घड़े में क्या डाला?', options:['छोटे कंकड़','पत्ते','फूल'], correctIndex:0 }, { kind:'INFERENCE', text:'कंकड़ डालने से पानी ऊपर क्यों आया?', options:['कंकड़ों ने नीचे जगह घेर ली','बारिश होने लगी थी','घड़ा टूट गया था'], correctIndex:0 }],
+  'hi-4-1': [{ kind:'LITERAL', text:'बगीचे में कौन-से फूल खिल उठे?', options:['सूरजमुखी','कमल','गुलाब'], correctIndex:0 }, { kind:'INFERENCE', text:'बगीचे में तितलियाँ क्यों आने लगीं?', options:['उन्हें खिले हुए फूल आकर्षित करते हैं','वे स्कूल पढ़ने आई थीं','वहाँ बारिश हो रही थी'], correctIndex:0 }],
+  'hi-5-1': [{ kind:'LITERAL', text:'मीना ने बारिश का पानी कहाँ जमा किया?', options:['टंकी में','नदी में','खेत में'], correctIndex:0 }, { kind:'INFERENCE', text:'गर्मी में मीना के घर पानी की कमी क्यों नहीं हुई?', options:['उन्होंने बारिश का पानी पहले ही बचा लिया था','गर्मी में रोज़ बारिश हुई','कुआँ नया बन गया था'], correctIndex:0 }],
+  'ml-1-1': [{ kind:'LITERAL', text:'പന്ത് എവിടെയാണ് വീണത്?', options:['പൂന്തോട്ടത്തിൽ','റോഡിൽ','മുറിയിൽ'], correctIndex:0 }, { kind:'INFERENCE', text:'അപ്പു ചിരിച്ചത് എന്തുകൊണ്ട്?', options:['അമ്മ പന്ത് എടുത്തു കൊടുത്തതിനാൽ','മഴ പെയ്തതിനാൽ','ഉറക്കം വന്നതിനാൽ'], correctIndex:0 }],
+  'ml-2-1': [{ kind:'LITERAL', text:'മീനു പൂച്ചക്കുട്ടിക്ക് എന്താണ് കൊടുത്തത്?', options:['കുറച്ച് പാൽ','ചോറ്','വെള്ളം'], correctIndex:0 }, { kind:'INFERENCE', text:'പൂച്ചക്കുട്ടി സന്തോഷത്തോടെ ഉറങ്ങിയത് എന്തുകൊണ്ട്?', options:['പാൽ കുടിച്ച് വിശപ്പ് മാറിയതുകൊണ്ട്','അതിന് തണുത്തതുകൊണ്ട്','വീട് ഇരുട്ടായിരുന്നതുകൊണ്ട്'], correctIndex:0 }],
+  'ml-3-1': [{ kind:'LITERAL', text:'അമ്മു എന്ത് ഉപയോഗിച്ചാണ് തോണി ഉണ്ടാക്കിയത്?', options:['പഴയ പുസ്തകത്തിലെ കടലാസ്','വാഴയില','മരക്കഷണം'], correctIndex:0 }, { kind:'INFERENCE', text:'തോണി ഗേറ്റിനടുത്ത് വേഗത്തിൽ എത്തിയത് എന്തുകൊണ്ട്?', options:['മഴവെള്ളത്തിന് നല്ല ഒഴുക്കുണ്ടായിരുന്നു','അമ്മു തോണി എറിഞ്ഞു','വെള്ളം വറ്റിപ്പോയി'], correctIndex:0 }],
+  'ml-4-1': [{ kind:'LITERAL', text:'കാറ്റ് വീശിയപ്പോൾ എത്ര മാങ്ങകൾ താഴെ വീണു?', options:['രണ്ടു മാങ്ങകൾ','പത്തു മാങ്ങകൾ','ഒരു മാങ്ങ'], correctIndex:0 }, { kind:'INFERENCE', text:'പങ്കിട്ടു കഴിക്കുമ്പോൾ രുചി കൂടുമെന്ന് മുത്തശ്ശി പറഞ്ഞത് എന്തിനാണ്?', options:['സ്നേഹത്തോടെ പങ്കുവെക്കുന്നത് സന്തോഷം കൂട്ടുന്നു','മാങ്ങയ്ക്ക് മധുരം കൂടും','കൂട്ടുകാർക്ക് വിശപ്പില്ല'], correctIndex:0 }],
+  'ml-5-1': [{ kind:'LITERAL', text:'കുട്ടികൾ ആഴ്ചയിൽ ഒരിക്കൽ എന്താണ് ചെയ്തത്?', options:['വായിച്ച കഥകൾ കൂട്ടുകാരോട് പറഞ്ഞു','പരീക്ഷ എഴുതി','പാട്ട് പാടി'], correctIndex:0 }, { kind:'INFERENCE', text:'എല്ലാവർക്കും വായന ഇഷ്ടമാകാൻ കാരണമെന്ത്?', options:['കഥകൾ പങ്കുവെച്ചത് വായന രസകരമാക്കി','ടീച്ചർ വഴക്ക് പറഞ്ഞു','പുസ്തകങ്ങൾ പുതിയതായിരുന്നു'], correctIndex:0 }]
+};
+
+const ELEMENT_LABELS = { WHO:'Who', WHERE:'Where', PROBLEM:'Problem', EVENTS:'Events', ENDING:'Ending', WHY:'Why' };
+
+const LEVEL_STICKERS = [
+  { id:'lvl_1', level:1, icon:'🐶', title:'Rover Pup', desc:'Started your reading journey (Level 1)' },
+  { id:'lvl_2', level:2, icon:'🐣', title:'Word Hatchling', desc:'Reached Level 2 (100+ pts)' },
+  { id:'lvl_3', level:3, icon:'🦉', title:'Story Owlet', desc:'Reached Level 3 (200+ pts)' },
+  { id:'lvl_4', level:4, icon:'🦊', title:'Clever Fox', desc:'Reached Level 4 (300+ pts)' },
+  { id:'lvl_5', level:5, icon:'🦁', title:'Brave Reader', desc:'Reached Level 5 (400+ pts)' },
+  { id:'lvl_6', level:6, icon:'🐉', title:'Book Dragon', desc:'Reached Level 6 (500+ pts)' },
+  { id:'lvl_7', level:7, icon:'🚀', title:'Galaxy Scholar', desc:'Reached Level 7 (600+ pts)' }
+];
+
+const SKILL_STICKERS = [
+  { id:'first_flight', icon:'🌟', title:'First Flight', desc:'Completed your 1st reading', check: (st, ses) => ses.length >= 1 },
+  { id:'star_reader', icon:'🏆', title:'3-Star Hero', desc:'Earned a 3-star retell', check: (st, ses) => ses.some(s => s.stars === 3) },
+  { id:'detective', icon:'🕵️', title:'Story Detective', desc:'Got an Inference question right', check: (st, ses) => ses.some(s => s.inferenceCorrect === true) },
+  { id:'word_wizard', icon:'🧙', title:'Word Wizard', desc:'Scored 95%+ accuracy', check: (st, ses) => ses.some(s => s.accuracy >= 95) },
+  { id:'practice_champ', icon:'🔁', title:'Practice Champ', desc:'Re-read a story to improve', check: (st, ses) => { const c={}; return ses.some(s => (c[s.passageId]=(c[s.passageId]||0)+1) >= 2); } },
+  { id:'polyglot', icon:'🌍', title:'Language Explorer', desc:'Read in 2+ languages', check: (st, ses) => new Set(ses.map(s => s.lang)).size >= 2 },
+  { id:'custom_author', icon:'📝', title:'Own Book Reader', desc:'Read an uploaded custom passage', check: (st, ses) => ses.some(s => String(s.passageId).startsWith('custom-')) },
+  { id:'steady_streak', icon:'🔥', title:'5-Story Streak', desc:'Completed 5+ readings', check: (st, ses) => ses.length >= 5 }
+];
+
+// ================= STORAGE + NEON POSTGRES CLOUD SYNC =================
+const STORE_KEY = 'readrover_neon_v1';
+let dbStatus = { mode: 'local', label: '🟡 Local Mode' };
+let syncTimer = null;
+
+function defaultState() {
+  return {
+    workspace: 'default', consent: false, theme: 'SUNNY', dyslexiaMode: false, readingRuler: false,
+    fontScale: 1, lang: 'en', selectedGrade: 3, soundOn: true,
+    students: [{ id: 'stu-1', name: 'Student 1', grade: 3, equippedSticker: 'lvl_1' }],
+    activeStudentId: 'stu-1', customPassages: [], sessions: []
+  };
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return { ...defaultState(), ...JSON.parse(raw) };
+  } catch (e) {}
+  return defaultState();
+}
+let state = loadState();
+
+function updateDbBadge(mode) {
+  if (mode === 'neon') dbStatus = { mode: 'neon', label: '🟢 Neon DB Synced' };
+  else if (mode === 'local-file') dbStatus = { mode: 'local-file', label: '🔵 Local Server Saved' };
+  else dbStatus = { mode: 'local', label: '🟡 Browser Local' };
+  const el = document.getElementById('dbStatusBadge');
+  if (el) el.textContent = dbStatus.label;
+}
+
+async function pullFromNeon(rerenderAfter = true) {
+  if (!location.protocol.startsWith('http')) return;
+  try {
+    const res = await fetch(`./api/state?workspace=${encodeURIComponent(state.workspace || 'default')}`);
+    if (!res.ok) return;
+    const json = await res.json();
+    updateDbBadge(json.mode);
+    if (json.synced && json.data && typeof json.data === 'object') {
+      const remoteSessions = json.data.sessions || [];
+      if (remoteSessions.length >= state.sessions.length) {
+        state = { ...defaultState(), ...json.data, workspace: state.workspace };
+        localStorage.setItem(STORE_KEY, JSON.stringify(state));
+        applyTheme();
+        if (rerenderAfter) { if (state.consent) renderHome(); else renderConsent(); }
+      }
+    }
+  } catch (e) {}
+}
+
+function saveState() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  if (!location.protocol.startsWith('http')) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(async () => {
+    try {
+      const res = await fetch(`./api/state?workspace=${encodeURIComponent(state.workspace || 'default')}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(state)
+      });
+      if (res.ok) {
+        const json = await res.json();
+        updateDbBadge(json.mode);
+      }
+    } catch (e) {}
+  }, 250);
+}
+
+function activeStudent() { return state.students.find(s => s.id === state.activeStudentId) || state.students[0]; }
+function targetWcpm(grade) { return grade === 1 ? 60 : grade === 2 ? 100 : grade === 3 ? 112 : grade === 4 ? 133 : 146; }
+function studentLevelInfo(stuId) {
+  const ses = state.sessions.filter(s => s.studentId === stuId);
+  const pts = ses.reduce((a, b) => a + (b.points || 0), 0);
+  const level = Math.floor(pts / 100) + 1;
+  return { ses, pts, level, intoLevel: pts % 100 };
+}
+function getAllUnlockedStickers(stu) {
+  const { ses, level } = studentLevelInfo(stu.id);
+  return [...LEVEL_STICKERS.filter(s => level >= s.level), ...SKILL_STICKERS.filter(s => s.check(stu, ses))];
+}
+function getEquippedStickerObj(stu) {
+  const all = [...LEVEL_STICKERS, ...SKILL_STICKERS];
+  const unlockedIds = new Set(getAllUnlockedStickers(stu).map(x => x.id));
+  return (stu.equippedSticker && unlockedIds.has(stu.equippedSticker)) ? (all.find(x => x.id === stu.equippedSticker) || LEVEL_STICKERS[0]) : LEVEL_STICKERS[0];
+}
+
+function playChime(kind = 'pop') {
+  if (!state.soundOn) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext, ctx = new Ctx();
+    const notes = kind === 'win' ? [523.25, 659.25, 783.99, 1046.5] : kind === 'tap' ? [587.33, 783.99] : [440, 554.37];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.value = freq;
+      const t = ctx.currentTime + i * 0.08;
+      gain.gain.setValueAtTime(0.001, t); gain.gain.exponentialRampToValueAtTime(0.14, t + 0.02); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      osc.connect(gain); gain.connect(ctx.destination); osc.start(t); osc.stop(t + 0.24);
+    });
+  } catch (e) {}
+}
+
+function launchConfetti() {
+  if (state.dyslexiaMode) return;
+  const canvas = document.getElementById('confettiCanvas'), ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  const colors = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6'];
+  const pieces = Array.from({ length: 80 }, () => ({
+    x: Math.random() * canvas.width, y: -20 - Math.random() * 140, vx: (Math.random() - 0.5) * 4,
+    vy: 2.5 + Math.random() * 4, size: 6 + Math.random() * 6, rot: Math.random() * 360, vrot: (Math.random() - 0.5) * 10,
+    color: colors[Math.floor(Math.random() * colors.length)]
+  }));
+  let frames = 0;
+  function step() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pieces.forEach(p => { p.x += p.vx; p.y += p.vy; p.rot += p.vrot; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot * Math.PI / 180); ctx.fillStyle = p.color; ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size * 0.65); ctx.restore(); });
+    if (++frames < 110) requestAnimationFrame(step); else ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  step();
+}
+
+const NUM_WORDS = { '0':'zero','1':'one','2':'two','3':'three','4':'four','5':'five','6':'six','7':'seven','8':'eight','9':'nine','10':'ten','11':'eleven','12':'twelve' };
+const STOPWORDS = new Set(['the','and','that','this','with','from','they','them','their','were','have','been','into','over','then','than','when','what','where','which','there','here','about','after','before','could','would','should','very','just','some','more','also','because','until','while','every']);
+function normalizeToken(raw) { const cleaned = (raw || '').toLowerCase().trim().replace(/[^\p{L}\p{M}\p{N}]/gu, ''); return NUM_WORDS[cleaned] || cleaned; }
+function displayTokens(text) { return (text || '').trim().split(/\s+/).filter(w => normalizeToken(w).length > 0); }
+function tokenize(text) { return displayTokens(text).map(normalizeToken); }
+function charEditDistance(a, b) {
+  if (a === b) return 0; if (!a.length) return b.length; if (!b.length) return a.length;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i), curr = new Array(b.length + 1);
+  for (let i = 1; i <= a.length; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= b.length; j++) curr[j] = Math.min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    [prev, curr] = [curr, prev];
+  }
+  return prev[b.length];
+}
+function fuzzyMatch(exp, heard) { if (exp === heard) return true; if (exp.length <= 3) return false; const d = charEditDistance(exp, heard); return exp.length === 4 ? d <= 1 : d <= 2; }
+function stitchSegments(segments) {
+  const out = [];
+  for (const seg of segments) {
+    const words = (seg || '').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) continue;
+    if (!out.length) { out.push(...words); continue; }
+    const maxK = Math.min(6, out.length, words.length); let overlap = 0;
+    for (let k = maxK; k >= 1; k--) {
+      let ok = true; for (let i = 0; i < k; i++) if (normalizeToken(out[out.length - k + i]) !== normalizeToken(words[i])) { ok = false; break; }
+      if (ok) { overlap = k; break; }
+    }
+    out.push(...words.slice(overlap));
+  }
+  return out.join(' ');
+}
+function getStoryKeyForPassage(p) {
+  if (STORY_KEYS[p.id]) return STORY_KEYS[p.id];
+  const unique = [...new Set(tokenize(p.text).filter(t => t.length >= 4 && !STOPWORDS.has(t)))];
+  if (unique.length < 3) return null;
+  const chunk = Math.max(1, Math.ceil(unique.length / 5));
+  return { WHO: unique.slice(0, chunk), WHERE: unique.slice(chunk, chunk * 2), PROBLEM: unique.slice(chunk * 2, chunk * 3), EVENTS: unique.slice(chunk * 3, chunk * 4), ENDING: unique.slice(chunk * 4), WHY: ['because', 'so', 'learned', 'helped', 'reason', ...unique.slice(-3)] };
+}
+function computeLiveCursor(refNorm, heardText) {
+  const hyp = tokenize(heardText); let cursor = 0;
+  for (const hw of hyp) {
+    if (cursor >= refNorm.length) break;
+    for (let look = cursor; look < Math.min(refNorm.length, cursor + 4); look++) if (fuzzyMatch(refNorm[look], hw)) { cursor = look + 1; break; }
+  }
+  return cursor;
+}
+class PauseTracker {
+  constructor() { this.intervals = []; this.lastSpeech = null; }
+  onSpeech(now) {
+    if (this.lastSpeech !== null && now - this.lastSpeech >= 2000) {
+      if (this.intervals.length && this.lastSpeech - this.intervals[this.intervals.length - 1][1] <= 500) this.intervals[this.intervals.length - 1][1] = now;
+      else this.intervals.push([this.lastSpeech, now]);
+    }
+    this.lastSpeech = now;
+  }
+  totalPauseMs() { return this.intervals.reduce((s, [a, b]) => s + (b - a), 0); }
+}
+
+function scoreReading(reference, hypothesis, wallMs, pauseMs = 0) {
+  const refDisplay = displayTokens(reference), hypDisplay = displayTokens(hypothesis);
+  const refNorm = refDisplay.map(normalizeToken), hypNorm = hypDisplay.map(normalizeToken);
+  const n = refNorm.length, m = hypNorm.length;
+  const safeWall = Math.max(1000, wallMs), safePause = Math.max(0, Math.min(pauseMs, safeWall - 1000)), activeMs = Math.max(1000, safeWall - safePause);
+  const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = 0; i <= n; i++) dp[i][0] = i; for (let j = 0; j <= m; j++) dp[0][j] = j;
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (fuzzyMatch(refNorm[i - 1], hypNorm[j - 1]) ? 0 : 1));
+  const aligned = []; let i = n, j = m;
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0) {
+      const match = fuzzyMatch(refNorm[i - 1], hypNorm[j - 1]);
+      if (dp[i][j] === dp[i - 1][j - 1] + (match ? 0 : 1)) { aligned.push({ expected: refDisplay[i - 1], heard: hypDisplay[j - 1], status: match ? 'CORRECT' : 'SUBSTITUTED' }); i--; j--; continue; }
+    }
+    if (i > 0 && dp[i][j] === dp[i - 1][j] + 1) { aligned.push({ expected: refDisplay[i - 1], heard: null, status: 'MISSED' }); i--; } else j--;
+  }
+  aligned.reverse();
+  let lastAttempted = -1; aligned.forEach((w, idx) => { if (w.status === 'CORRECT' || w.status === 'SUBSTITUTED') lastAttempted = idx; });
+  const words = aligned.map((w, idx) => (idx > lastAttempted && w.status === 'MISSED') ? { ...w, status: 'NOT_REACHED' } : w);
+  const correct = words.filter(w => w.status === 'CORRECT').length, misread = words.filter(w => w.status === 'SUBSTITUTED').length;
+  const skipped = words.filter(w => w.status === 'MISSED').length, notReached = words.filter(w => w.status === 'NOT_REACHED').length, reached = n - notReached;
+  return {
+    words, total: n, correct, misread, skipped, notReached,
+    accuracy: n ? Math.floor((correct * 100) / n) : 0, accuracyOnReached: reached ? Math.floor((correct * 100) / reached) : 0,
+    standardWcpm: Math.floor((correct * 60000) / safeWall), activeWcpm: Math.floor((correct * 60000) / activeMs),
+    durationSec: Math.max(1, Math.floor(safeWall / 1000)), pauseSec: Math.floor(safePause / 1000),
+    stopIndex: lastAttempted, stopPercent: lastAttempted >= 0 && n ? Math.floor(((lastAttempted + 1) * 100) / n) : 0,
+    unfinished: notReached > 0, transcript: (hypothesis || '').trim()
+  };
+}
+
+function scoreRetell(transcript, key) {
+  const sentences = (transcript || '').match(/[^.!?\n।]+/g) || [];
+  const elements = Object.keys(ELEMENT_LABELS).map(kind => {
+    const phrases = key[kind] || []; let bestScore = 0, bestEvidence = '', unsure = false;
+    for (const rawS of sentences) {
+      const s = rawS.trim(); if (!s) continue;
+      const normTokens = tokenize(s), joined = normTokens.join(' '); let exact = 0, fuzzy = 0;
+      for (const ph of phrases) {
+        const pt = tokenize(ph); if (!pt.length) continue;
+        if (joined.includes(pt.join(' '))) exact += pt.length > 1 ? 2 : 1;
+        else if (pt.length === 1 && pt[0].length >= 5 && normTokens.some(t => charEditDistance(t, pt[0]) === 1)) fuzzy++;
+      }
+      const cand = exact >= 2 ? 2 : (exact === 1 || fuzzy >= 1) ? 1 : 0;
+      if (cand > bestScore) { bestScore = cand; unsure = exact === 0 && fuzzy > 0; bestEvidence = s.length <= 110 ? s : s.slice(0, s.lastIndexOf(' ', 110) > 30 ? s.lastIndexOf(' ', 110) : 110); }
+    }
+    return { kind, score: bestScore, evidence: bestEvidence, unsure };
+  });
+  const total = elements.reduce((a, b) => a + b.score, 0), inferenceScore = elements.find(e => e.kind === 'WHY').score;
+  return { elements, total, inferenceScore, band: total <= 4 ? 'Thin' : total <= 8 ? 'Developing' : 'Strong', wordCount: tokenize(transcript).length };
+}
+
+const REVERSAL_PAIRS = new Set(['was|saw','saw|was','on|no','no|on','from|form','form|from','god|dog','dog|god','pot|top','top|pot','bad|dad','dad|bad','big|dig','dig|big','bat|pat','pat|bat','felt|left','left|felt','quiet|quite','quite|quiet','spot|stop','stop|spot']);
+const FILLERS = new Set(['um','uh','er','erm','hmm','ah']);
+function isVisuallyConfusable(exp, heard) {
+  if (!exp || !heard) return false;
+  if (REVERSAL_PAIRS.has(`${exp}|${heard}`)) return true;
+  if (exp.length === heard.length && exp.length >= 3) {
+    let diffs = []; for (let i = 0; i < exp.length; i++) if (exp[i] !== heard[i]) diffs.push(i);
+    if (diffs.length === 2 && diffs[1] === diffs[0] + 1 && exp[diffs[0]] === heard[diffs[1]] && exp[diffs[1]] === heard[diffs[0]]) return true;
+    if (diffs.length === 1 && 'bdpq'.includes(exp[diffs[0]]) && 'bdpq'.includes(heard[diffs[0]])) return true;
+  }
+  return false;
+}
+function analyzeErrorPatterns(reading) {
+  let longWordErrors = 0, shortWordErrors = 0, visualConfusions = 0, skippedCount = 0; const examples = [];
+  reading.words.forEach(w => {
+    if (w.status === 'MISSED') { skippedCount++; return; }
+    if (w.status === 'SUBSTITUTED') {
+      const e = normalizeToken(w.expected), h = normalizeToken(w.heard);
+      if (e.length >= 5) longWordErrors++; else shortWordErrors++;
+      if (isVisuallyConfusable(e, h)) { visualConfusions++; examples.push(`${w.expected} → ${w.heard}`); }
+    }
+  });
+  return { longWordErrors, shortWordErrors, visualConfusions, skippedCount, confusionExamples: examples.slice(0, 4) };
+}
+function analyzeSessionSignals(reading, retell, rawTranscript, acousticStats, isLiveMic) {
+  const errPat = analyzeErrorPatterns(reading), rawTokens = tokenize(rawTranscript || reading.transcript || ''), wordCount = rawTokens.length;
+  const noiseFloor = acousticStats ? acousticStats.noiseFloor : 0;
+  const validForSignals = isLiveMic && wordCount >= 12 && noiseFloor < 0.14;
+  let immediateRepeats = 0, fillerCount = 0;
+  for (let i = 0; i < rawTokens.length; i++) {
+    if (FILLERS.has(rawTokens[i])) fillerCount++;
+    if (i > 0 && rawTokens[i] === rawTokens[i - 1]) immediateRepeats++;
+    if (i > 1 && rawTokens[i] === rawTokens[i - 2] && rawTokens[i].length >= 3) immediateRepeats += 0.5;
+  }
+  const repPts = Math.min(48, (wordCount ? (immediateRepeats / wordCount) * 100 : 0) * 4.5);
+  const acPts = Math.min(34, Math.max(0, (acousticStats && acousticStats.voicedSec > 2 ? acousticStats.microGaps / acousticStats.voicedSec : 0) - 0.55) * 28);
+  const midBlocks = acousticStats ? acousticStats.midBlocks : 0;
+  const blockPts = (repPts >= 8 || acPts >= 8) ? Math.min(18, midBlocks * 6) : Math.min(6, midBlocks * 2);
+  const fillerPts = Math.min(10, Math.max(0, (wordCount ? (fillerCount / wordCount) * 100 : 0) - 3) * 1.8);
+  const fluencySignal = validForSignals ? Math.round(Math.min(95, repPts + acPts + blockPts + fillerPts)) : null;
+
+  const effAcc = reading.unfinished ? reading.accuracyOnReached : reading.accuracy;
+  const decCompGap = (retell && retell.total >= 6 && effAcc < 88) ? Math.min(35, (90 - effAcc) * 1.4) : 0;
+  const visualPts = Math.min(35, errPat.visualConfusions * 14);
+  const longPts = Math.min(20, (reading.total ? (errPat.longWordErrors / Math.max(1, reading.total)) * 100 : 0) * 1.8);
+  const skipPts = Math.min(15, (reading.total ? (errPat.skippedCount / Math.max(1, reading.total)) * 100 : 0) * 1.2);
+  const dyslexiaSignal = validForSignals ? Math.round(Math.min(92, decCompGap + visualPts + longPts + skipPts)) : null;
+
+  return {
+    validForSignals,
+    reasonExcluded: !isLiveMic ? 'Demo simulation (excluded)' : wordCount < 12 ? 'Sample shorter than 12 words' : noiseFloor >= 0.14 ? 'High room noise detected' : '',
+    fluencySignal, dyslexiaSignal, immediateRepeats: Math.round(immediateRepeats),
+    microGaps: acousticStats ? acousticStats.microGaps : 0, midBlocks, noiseFloor: Math.round(noiseFloor * 100) / 100, errPat
+  };
+}
+function median(arr) { if (!arr.length) return 0; const s = arr.slice().sort((a, b) => a - b), mid = Math.floor(s.length / 2); return s.length % 2 ? s[mid] : Math.round((s[mid - 1] + s[mid]) / 2); }
+function aggregateStudentSignals(studentSessions) {
+  const valid = studentSessions.filter(s => s.signals && s.signals.validForSignals && typeof s.signals.fluencySignal === 'number').slice(-5);
+  if (valid.length < 3) return { ready: false, validCount: valid.length, needed: 3 };
+  const fScores = valid.map(s => s.signals.fluencySignal), dScores = valid.map(s => s.signals.dyslexiaSignal ?? 0);
+  const fMed = median(fScores), dMed = median(dScores);
+  function tierFor(med, consistentHigh) {
+    if (med >= 62 && consistentHigh) return { code: 'followup', label: 'Consistent Pattern — Optional Specialist Check-in', cls: 'followup', color: '#6366f1' };
+    if (med >= 35) return { code: 'watch', label: 'Mild Pattern — Keep Observing Calmly', cls: 'watch', color: '#d97706' };
+    return { code: 'low', label: 'Typical Developmental Variation', cls: 'low', color: '#16a34a' };
+  }
+  return { ready: true, validCount: valid.length, fluencyIndex: fMed, fluencyTier: tierFor(fMed, fScores.filter(v => v >= 55).length >= 3), dyslexiaIndex: dMed, dyslexiaTier: tierFor(dMed, dScores.filter(v => v >= 55).length >= 3) };
+}
+function computeReward(retellTotal, wcpm, bestBefore) {
+  if (retellTotal === null || retellTotal === undefined) return { stars: 0, points: 5, isPersonalBest: false, label: 'Earned +5 effort pts! Tell the story back to unlock stars!' };
+  const stars = retellTotal >= 9 ? 3 : retellTotal >= 5 ? 2 : retellTotal >= 1 ? 1 : 0;
+  const isPersonalBest = wcpm > bestBefore && stars > 0;
+  const points = (stars * 10) + (isPersonalBest ? 5 : 0) + (stars === 0 ? 5 : 0);
+  return { stars, points, isPersonalBest, label: ['Great effort (+5 pts)! Listen to the story once and tell it back.', 'Nice start! Tell a few more story events next time.', 'Awesome retell! Add the "why" to reach 3 stars!', 'Superstar understanding of the whole story!'][stars] };
+}
+function diagnose(grade, reading, retell, litOk, infOk) {
+  const acc = reading.unfinished ? reading.accuracyOnReached : reading.accuracy, target = targetWcpm(grade);
+  if (acc < 90) return { profile: 'DECODING_GAP', headline: 'Word decoding needs gentle practice first', detail: `Accuracy was ${acc}% (below the 90% independent comfort zone).`, nextStep: 'Use Slow Model Reading (0.75×), practise missed words with flashcards, or try one class lower.' };
+  if (retell && retell.wordCount < 8 && litOk === null) return { profile: 'NEED_MORE_DATA', headline: 'Need a slightly longer retell to check understanding', detail: `Only ${retell.wordCount} words were captured in the retell.`, nextStep: 'Invite the child to tell the beginning, middle, and ending in their own words without rushing.' };
+  if ((retell && retell.band === 'Thin') || (litOk === false && infOk === false)) return { profile: 'COMPREHENSION_GAP', headline: 'Reads words smoothly, but meaning slipped', detail: `Word accuracy is strong (${acc}%), yet story recall was thin.`, nextStep: 'Pause after every 2 sentences and ask: "What picture do you see in your mind right now?"' };
+  if ((litOk === true && infOk === false) || (retell && retell.total >= 5 && retell.inferenceScore === 0)) return { profile: 'INFERENCE_GAP', headline: 'Remembers facts well, building "why" thinking', detail: 'Recalled literal story details accurately, with room to grow on deeper causes/lessons.', nextStep: 'Ask "Why did the character choose that?" and "How do you know?" after reading.' };
+  if (litOk === false && infOk === true) return { profile: 'CAREFULNESS_GAP', headline: 'Gets the big picture, skipped a small detail', detail: 'Understood the main idea, but hurried past one specific fact.', nextStep: 'Turn on the Reading Ruler and point back to the exact sentence that proves the answer.' };
+  if (reading.standardWcpm < Math.floor(target * 0.75)) return { profile: 'FLUENCY_SPEED_GAP', headline: 'Accurate and understands — only pacing left', detail: `Accuracy (${acc}%) and understanding are strong; current pace is ${reading.standardWcpm} vs ~${target} WCPM.`, nextStep: 'Re-read this same story 3 times this week — familiarity builds natural speed without pressure.' };
+  return { profile: 'ON_TRACK', headline: 'Reading fluency and understanding are on track!', detail: `Decoding (${acc}%, ${reading.standardWcpm} WCPM) and comprehension are well balanced for Class ${grade}.`, nextStep: 'Ready for a new story or an uploaded textbook chapter!' };
+}
+function buildImprovementPlan(diag, errPat, reading, retell) {
+  const steps = [];
+  if (errPat.longWordErrors >= 2) steps.push(`Break longer words into chunks (syllables): ${errPat.longWordErrors} multi-syllable words were substituted. Practise them in Word Flashcards at 0.65× speed.`);
+  if (errPat.visualConfusions >= 1) steps.push(`Visual-letter focus: Detected visually similar swaps (${errPat.confusionExamples.join(', ')}). Turn on Dyslexia Mode (Calm Cream + wide spacing + Reading Ruler).`);
+  if (errPat.skippedCount >= 2) steps.push(`Line tracking: ${errPat.skippedCount} words were skipped mid-passage. Use the Reading Ruler and finger-tracking along each line.`);
+  if (reading.pauseSec >= 8) steps.push(`Pause comfort: ${reading.pauseSec}s of thinking pauses noticed. Let the child hear the full story once before reading aloud.`);
+  if (retell && retell.inferenceScore === 0) steps.push(`Inference habit: After each story, ask one open-ended "Why?" question orally without time pressure.`);
+  steps.push(diag.nextStep);
+  return [...new Set(steps)].slice(0, 4);
+}
+
+let speechSession = null, meterHandle = null;
+function stopMicMeter() {
+  if (!meterHandle) return null;
+  const h = meterHandle; meterHandle = null; cancelAnimationFrame(h.raf);
+  try { h.stream.getTracks().forEach(t => t.stop()); } catch (e) {} try { h.ctx.close(); } catch (e) {}
+  const sorted = h.rmsSamples.slice().sort((a, b) => a - b);
+  return { noiseFloor: sorted.length ? sorted[Math.floor(sorted.length * 0.15)] : 0, microGaps: h.microGaps, midBlocks: h.midBlocks, voicedSec: Math.round((h.voicedMs / 1000) * 10) / 10 };
+}
+function startMicMeter(barEl) {
+  stopMicMeter(); if (!navigator.mediaDevices?.getUserMedia) return;
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext, ctx = new AudioCtx(), src = ctx.createMediaStreamSource(stream), analyser = ctx.createAnalyser();
+    analyser.fftSize = 256; src.connect(analyser);
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    const handle = { stream, ctx, raf: 0, rmsSamples: [], lastFrameMs: performance.now(), inVoice: false, hasStartedVoice: false, silenceStartMs: 0, voicedMs: 0, microGaps: 0, midBlocks: 0 };
+    meterHandle = handle;
+    function draw() {
+      if (meterHandle !== handle) return;
+      const now = performance.now(), dt = now - handle.lastFrameMs; handle.lastFrameMs = now;
+      analyser.getByteTimeDomainData(data);
+      let sum = 0; for (let i = 0; i < data.length; i++) { const v = (data[i] - 128) / 128; sum += v * v; }
+      const rms = Math.sqrt(sum / data.length);
+      if (handle.rmsSamples.length < 2400) handle.rmsSamples.push(rms);
+      if (barEl) barEl.style.width = Math.min(100, Math.round(rms * 320)) + '%';
+      if (rms > 0.035) {
+        if (!handle.inVoice && handle.hasStartedVoice) {
+          const gapMs = now - handle.silenceStartMs;
+          if (gapMs >= 180 && gapMs <= 680) handle.microGaps++; else if (gapMs >= 1800 && gapMs <= 6000) handle.midBlocks++;
+        }
+        handle.inVoice = true; handle.hasStartedVoice = true; handle.voicedMs += dt;
+      } else if (handle.inVoice) { handle.inVoice = false; handle.silenceStartMs = now; }
+      handle.raf = requestAnimationFrame(draw);
+    }
+    draw();
+  }).catch(() => {});
+}
+function speakText(text, locale, rate = 1.0) {
+  if (!('speechSynthesis' in window)) { toast('Text-to-speech not supported in this browser.'); return; }
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text); u.lang = locale; u.rate = rate; window.speechSynthesis.speak(u);
+}
+function finalizeSessionNow(s, deliverResult) {
+  if (s.finished) return; s.finished = true; clearInterval(s.timer); clearTimeout(s.flushTimer);
+  const acousticStats = stopMicMeter(); if (speechSession === s) speechSession = null;
+  if (!deliverResult) { try { s.rec && s.rec.abort(); } catch (e) {} return; }
+  const combined = stitchSegments([...s.segments, (s.curFinal + ' ' + s.curInterim).trim()]);
+  const rawCombined = [...s.rawChunks, s.curInterim].filter(Boolean).join(' ');
+  s.onDone(combined, Math.max(1000, Date.now() - (s.firstSpeech || s.startedAt)), s.pauses.totalPauseMs(), acousticStats, rawCombined);
+}
+function stopSpeechSession(deliverResult = true) {
+  const s = speechSession; if (!s || s.stopping) return; s.stopping = true;
+  if (!deliverResult) { finalizeSessionNow(s, false); return; }
+  try { s.rec && s.rec.stop(); } catch (e) {} s.flushTimer = setTimeout(() => finalizeSessionNow(s, true), 350);
+}
+function startSpeechSession(locale, capSec, meterEl, onLive, onTick, onDone, onErr) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { onErr('SpeechRecognition requires Chrome or Edge. Use Demo Mode below.'); return; }
+  window.speechSynthesis?.cancel(); startMicMeter(meterEl);
+  const s = { locale, capMs: capSec * 1000, segments: [], rawChunks: [], curFinal: '', curInterim: '', pauses: new PauseTracker(), startedAt: Date.now(), firstSpeech: null, lastActivity: Date.now(), rec: null, timer: null, flushTimer: null, stopping: false, finished: false, onLive, onTick, onDone, onErr };
+  speechSession = s;
+  function launch() {
+    if (speechSession !== s || s.stopping || s.finished) return;
+    const rec = new SR(); s.rec = rec; rec.lang = locale; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+    rec.onresult = (ev) => {
+      if (s.finished) return; const now = Date.now();
+      if (!s.firstSpeech) s.firstSpeech = now; s.lastActivity = now; s.pauses.onSpeech(now);
+      let interim = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const chunk = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) { s.curFinal = (s.curFinal + ' ' + chunk).trim(); s.rawChunks.push(chunk.trim()); } else interim += chunk + ' ';
+      }
+      s.curInterim = interim.trim(); s.onLive(stitchSegments([...s.segments, (s.curFinal + ' ' + s.curInterim).trim()]));
+    };
+    rec.onerror = (ev) => { if (ev.error === 'not-allowed') { s.onErr('Microphone permission blocked.'); finalizeSessionNow(s, false); } };
+    rec.onend = () => {
+      if (s.finished) return;
+      if (s.curFinal || s.curInterim) { s.segments.push((s.curFinal + ' ' + s.curInterim).trim()); s.curFinal = ''; s.curInterim = ''; }
+      if (s.stopping) finalizeSessionNow(s, true); else setTimeout(launch, 50);
+    };
+    try { rec.start(); } catch (e) {}
+  }
+  s.timer = setInterval(() => {
+    if (speechSession !== s || s.stopping || s.finished) return;
+    const now = Date.now(), silSec = (now - s.lastActivity) / 1000, elapsed = s.firstSpeech ? Math.floor((now - s.firstSpeech) / 1000) : 0;
+    if (silSec >= 20 || (s.firstSpeech && now - s.firstSpeech >= s.capMs)) { stopSpeechSession(true); return; }
+    s.onTick(silSec >= 10 ? 'Still listening...' : silSec >= 5 ? 'Waiting for you...' : 'Listening', elapsed);
+  }, 400);
+  launch();
+}
+
+function mascotCard(mood, speechText, voiceLine = null) {
+  const capOrStar = mood === 'celebrate' ? `<polygon points="50,2 54,12 65,12 56,18 60,28 50,22 40,28 44,18 35,12 46,12" fill="#facc15" stroke="#b45309" stroke-width="1.5"/>` : mood === 'listening' ? `<path d="M22,42 C22,18 78,18 78,42" fill="none" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/><rect x="16" y="36" width="9" height="18" rx="4" fill="#ef4444"/><rect x="75" y="36" width="9" height="18" rx="4" fill="#ef4444"/>` : '';
+  const wingLeft = mood === 'celebrate' ? 'M22,56 Q6,36 18,30 Q28,38 28,58 Z' : 'M22,54 Q10,66 22,76 Q29,68 27,54 Z';
+  const wingRight = mood === 'celebrate' ? 'M78,56 Q94,36 82,30 Q72,38 72,58 Z' : 'M78,54 Q90,66 78,76 Q71,68 73,54 Z';
+  const mouth = mood === 'celebrate' ? `<polygon points="44,54 56,54 50,64" fill="#f59e0b"/><path d="M44,64 Q50,70 56,64" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round"/>` : `<polygon points="45,53 55,53 50,62" fill="#f59e0b"/>`;
+  const blush = mood === 'celebrate' || mood === 'happy' ? `<circle cx="30" cy="54" r="4" fill="#fda4af" opacity="0.7"/><circle cx="70" cy="54" r="4" fill="#fda4af" opacity="0.7"/>` : '';
+  return `<div class="mascot-banner no-print" data-mascot-say="${esc(voiceLine || speechText)}"><svg class="mascot-svg" viewBox="0 0 100 100">${capOrStar}<ellipse cx="50" cy="60" rx="28" ry="30" fill="#6366f1"/><ellipse cx="50" cy="68" rx="18" ry="18" fill="#e0e7ff"/><path d="${wingLeft}" fill="#4f46e5"/><path d="${wingRight}" fill="#4f46e5"/><polygon points="28,34 36,22 44,32" fill="#4f46e5"/><polygon points="72,34 64,22 56,32" fill="#4f46e5"/><circle cx="39" cy="45" r="10" fill="#ffffff"/><circle cx="61" cy="45" r="10" fill="#ffffff"/><circle cx="40" cy="45" r="5" fill="#0f172a"/><circle cx="60" cy="45" r="5" fill="#0f172a"/><circle cx="42" cy="43" r="1.8" fill="#ffffff"/><circle cx="62" cy="43" r="1.8" fill="#ffffff"/><rect class="owl-eye-lid" x="29" y="35" width="20" height="20" rx="10" fill="#6366f1"/><rect class="owl-eye-lid" x="51" y="35" width="20" height="20" rx="10" fill="#6366f1"/>${blush}${mouth}<path d="M38,88 L44,88 M56,88 L62,88" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/></svg><div class="speech-bubble"><strong>Rover the Owl</strong> <span class="soft">(tap to hear)</span><div style="margin-top:3px;">${esc(speechText)}</div></div></div>`;
+}
+function wireMascots() {
+  appEl.querySelectorAll('[data-mascot-say]').forEach(el => {
+    el.onclick = () => { playChime('tap'); const svg = el.querySelector('.mascot-svg'); if (svg) { svg.classList.remove('wiggle'); void svg.offsetWidth; svg.classList.add('wiggle'); } speakText(el.dataset.mascotSay, 'en-IN', 0.98); };
+  });
+}
+
+function comfortBarHtml() {
+  return `<div class="comfort-bar no-print"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><div><strong>🧩 Dyslexia & Visual Comfort Mode</strong><span class="soft"> — Instant colours, wider spacing & Focus Ruler</span></div><button class="small ${state.dyslexiaMode ? '' : 'secondary'}" id="dyslexiaQuickToggle">${state.dyslexiaMode ? '✓ Dyslexia Mode ON' : 'Enable Dyslexia Mode'}</button></div><div class="swatch-row">${Object.entries(THEMES).map(([k, t]) => `<span class="swatch ${state.theme === k ? 'active' : ''}" data-quick-theme="${k}" style="background:${t.bg};color:${t.ink};"><span class="swatch-dot" style="background:${t.dot};"></span>${t.label}</span>`).join('')}</div></div>`;
+}
+function wireComfortBar(rerenderFn) {
+  document.getElementById('dyslexiaQuickToggle')?.addEventListener('click', () => {
+    state.dyslexiaMode = !state.dyslexiaMode;
+    if (state.dyslexiaMode) { if (state.theme === 'SUNNY') state.theme = 'CALM_CREAM'; if (state.fontScale < 1.15) state.fontScale = 1.18; state.readingRuler = true; toast('Dyslexia Mode ON!'); }
+    else { state.readingRuler = false; toast('Dyslexia Mode OFF.'); }
+    saveState(); applyTheme(); rerenderFn();
+  });
+  appEl.querySelectorAll('[data-quick-theme]').forEach(el => el.onclick = () => { state.theme = el.dataset.quickTheme; saveState(); applyTheme(); rerenderFn(); });
+}
+
+function buildRadarSvg(retell) {
+  const cx = 130, cy = 112, r = 74, order = ['WHO','WHERE','PROBLEM','EVENTS','ENDING','WHY'];
+  const ptsFor = (vals) => vals.map((v, i) => { const ang = -Math.PI / 2 + (i * 2 * Math.PI) / 6, rad = r * (v / 2); return [cx + rad * Math.cos(ang), cy + rad * Math.sin(ang)]; });
+  const grid = [0.5, 1].map(scale => `<polygon points="${ptsFor([scale*2,scale*2,scale*2,scale*2,scale*2,scale*2]).map(p => p.join(',')).join(' ')}" fill="none" stroke="var(--border)" stroke-width="1.2"/>`).join('');
+  const axes = order.map((k, i) => { const ang = -Math.PI / 2 + (i * 2 * Math.PI) / 6; return `<line x1="${cx}" y1="${cy}" x2="${cx + r * Math.cos(ang)}" y2="${cy + r * Math.sin(ang)}" stroke="var(--border)" stroke-width="1"/><text x="${cx + (r + 22) * Math.cos(ang)}" y="${cy + (r + 18) * Math.sin(ang) + 4}" text-anchor="middle" fill="var(--ink-soft)" font-size="11" font-weight="600">${ELEMENT_LABELS[k]}</text>`; }).join('');
+  if (!retell) return `<svg viewBox="0 0 260 225" style="width:100%;max-width:270px;display:block;margin:0 auto;">${grid}${axes}<text x="${cx}" y="${cy}" text-anchor="middle" fill="var(--ink-soft)" font-size="12">Complete retell to fill</text></svg>`;
+  const dataPts = ptsFor(order.map(k => (retell.elements.find(e => e.kind === k)?.score || 0)));
+  return `<svg viewBox="0 0 260 225" style="width:100%;max-width:270px;display:block;margin:0 auto;">${grid}${axes}<polygon points="${dataPts.map(p => p.join(',')).join(' ')}" fill="rgba(29,78,216,0.25)" stroke="var(--accent)" stroke-width="2.5"/>${dataPts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="var(--accent)"/>`).join('')}</svg>`;
+}
+function buildSpeedChartSvg(standard, active, target, grade) {
+  const maxV = Math.max(standard, active, target, 40) * 1.15;
+  const bar = (label, val, y, color) => `<text x="4" y="${y}" fill="var(--ink)" font-size="12" font-weight="600">${label}</text><rect x="4" y="${y + 6}" width="170" height="16" rx="8" fill="var(--border)"/><rect x="4" y="${y + 6}" width="${Math.max(8, (val / maxV) * 170)}" height="16" rx="8" fill="${color}"/><text x="182" y="${y + 18}" fill="var(--ink)" font-size="12" font-weight="700">${val} WCPM</text>`;
+  return `<svg viewBox="0 0 260 155" style="width:100%;max-width:290px;display:block;margin:4px auto 0;">${bar('Your Pace (with pauses)', standard, 18, '#2563eb')}${bar('Active Pace (no pauses)', active, 66, '#0ea5e9')}${bar(`Class ${grade} Target`, target, 114, '#16a34a')}</svg>`;
+}
+
+let currentPassage = null, lastReading = null, lastRetell = null, lastRawTranscript = '', lastAcousticStats = null, lastIsLiveMic = false;
+const appEl = document.getElementById('app');
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(window._tt); window._tt = setTimeout(() => t.style.display = 'none', 2800); }
+function applyTheme() {
+  const th = THEMES[state.theme] || THEMES.SUNNY, r = document.documentElement.style;
+  r.setProperty('--bg', th.bg); r.setProperty('--card', th.card); r.setProperty('--ink', th.ink); r.setProperty('--ink-soft', th.soft);
+  r.setProperty('--accent', th.accent); r.setProperty('--accent-ink', th.accentInk); r.setProperty('--border', th.border);
+  r.setProperty('--font-scale', state.fontScale); document.body.classList.toggle('dyslexia-mode', !!state.dyslexiaMode);
+}
+
+function renderConsent() {
+  appEl.innerHTML = `
+    <div class="topbar"><h1>🐶 Read Rover — Welcome</h1><span class="badge" id="dbStatusBadge">${dbStatus.label}</span></div>
+    ${comfortBarHtml()}
+    <div class="card">
+      ${mascotCard('happy', 'Woof & hoo! I am Rover the Owl. Pick your favourite reading colours above anytime, and let’s explore stories together!')}
+      <p class="soft">• Supports Neon PostgreSQL sync when deployed, with instant offline fallback.<br/>• Built for all learners, including dyslexia comfort tools and non-alarmist speech indicators.<br/>• Microphone is only used after parent, guardian, or teacher consent.</p>
+      <label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0;cursor:pointer;"><input type="checkbox" id="consentChk" style="width:20px;height:20px;margin-top:3px;" /><span>I am a parent, guardian, or teacher and consent to voice checking for reading practice.</span></label>
+      <button id="goBtn" style="width:100%;">Continue to Read Rover →</button>
+    </div>`;
+  wireComfortBar(renderConsent); wireMascots();
+  document.getElementById('goBtn').onclick = () => { if (!document.getElementById('consentChk').checked) { toast('Please tick the consent box first.'); return; } playChime('win'); state.consent = true; saveState(); renderHome(); };
+}
+
+function renderHome() {
+  stopSpeechSession(false);
+  const stu = activeStudent(); if (state.selectedGrade === null) state.selectedGrade = stu.grade;
+  const { ses: stuSessions, pts, level, intoLevel } = studentLevelInfo(stu.id);
+  const unlocked = getAllUnlockedStickers(stu), equipped = getEquippedStickerObj(stu);
+  const nextLvlSticker = LEVEL_STICKERS.find(s => s.level === level + 1);
+  const langPassages = [...BUILT_IN_PASSAGES, ...state.customPassages].filter(p => p.lang === state.lang);
+  const filteredPassages = state.selectedGrade === 0 ? langPassages : langPassages.filter(p => p.grade === state.selectedGrade);
+  const greeting = nextLvlSticker ? `Hi ${stu.name}! Earn ${100 - intoLevel} more points to hit Level ${level + 1} and unlock the ${nextLvlSticker.icon} ${nextLvlSticker.title} sticker!` : `Incredible work, ${stu.name}! You’ve unlocked all level stickers in Read Rover!`;
+
+  appEl.innerHTML = `
+    <div class="topbar">
+      <h1>🐶 Read Rover</h1>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <span class="badge" id="dbStatusBadge">${dbStatus.label}</span>
+        <button class="secondary small" id="soundToggle">${state.soundOn ? '🔊 Sound' : '🔇 Muted'}</button>
+      </div>
+    </div>
+    ${comfortBarHtml()}
+    ${mascotCard('happy', greeting)}
+
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div style="font-size:2.4em;background:var(--bg);border:2px solid var(--accent);border-radius:14px;width:58px;height:58px;display:flex;align-items:center;justify-content:center;">${equipped.icon}</div>
+        <div style="flex:1;">
+          <strong style="font-size:1.15em;">${esc(stu.name)} • Class ${stu.grade}</strong>
+          <div class="soft">Level ${level} (${pts} pts) • ${unlocked.length}/${LEVEL_STICKERS.length + SKILL_STICKERS.length} Stickers • Room: <code>${esc(state.workspace)}</code></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${intoLevel}%"></div></div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button class="secondary" id="stickerBtn">🏅 Sticker Vault (${unlocked.length})</button>
+        <button class="secondary" id="progressBtn">📈 Reports & CSV</button>
+        <button class="secondary" id="switchStuBtn">👥 Switch Student</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>1. Language</strong>
+      <div class="pills">${Object.values(LANGS).map(l => `<button class="pill ${state.lang === l.code ? 'active' : ''}" data-lang="${l.code}">${l.label}</button>`).join('')}</div>
+      <div style="margin-top:14px;"><strong>2. Class Level</strong> <span class="soft">(Student is in Class ${stu.grade})</span></div>
+      <div class="pills">
+        <button class="pill ${state.selectedGrade === 0 ? 'active' : ''}" data-grade="0">All</button>
+        ${[1,2,3,4,5,6,7].map(g => `<button class="pill ${state.selectedGrade === g ? 'active' : ''}" data-grade="${g}">Class ${g}${g === stu.grade ? ' ★' : ''} (${langPassages.filter(p => p.grade === g).length})</button>`).join('')}
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px;flex-wrap:wrap;gap:8px;">
+      <h3 style="margin:0;">3. Pick a Story (${state.selectedGrade === 0 ? 'All Classes' : 'Class ' + state.selectedGrade})</h3>
+      <button class="small" id="uploadTopBtn">📤 Upload / Add Passage</button>
+    </div>
+
+    ${filteredPassages.length === 0 ? `<div class="card center"><div class="soft">No built-in stories for Class ${state.selectedGrade} in ${LANGS[state.lang].label} yet.</div><div class="row" style="margin-top:10px;"><button class="secondary" id="showAllBtn">Show All Classes</button><button id="addHereBtn">📤 Upload a Class ${state.selectedGrade} Passage</button></div></div>` : filteredPassages.map(p => {
+      const attempts = stuSessions.filter(s => s.passageId === p.id).length;
+      const bestStars = stuSessions.filter(s => s.passageId === p.id).reduce((m, s) => Math.max(m, s.stars), 0);
+      return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong>${p.emoji || '📖'} ${esc(p.title)}${p.isCustom ? ' <span class="badge">Uploaded</span>' : ''}</strong><span style="color:#f59e0b;font-weight:700;">${bestStars ? '★'.repeat(bestStars) + '☆'.repeat(3 - bestStars) : ''}</span></div><div class="soft" style="margin:4px 0 10px;">Class ${p.grade} • ${displayTokens(p.text).length} words • Target ~${targetWcpm(p.grade)} WCPM • Read ${attempts} time(s)</div><div class="row"><button data-pid="${esc(p.id)}" style="flex:3;">Start Reading Check →</button>${p.isCustom ? `<button class="secondary small" data-del-pid="${esc(p.id)}" style="flex:0 0 auto;">🗑</button>` : ''}</div></div>`;
+    }).join('')}
+
+    <div class="card row"><button class="secondary" id="settingsBtn">⚙️ Neon Sync, Accessibility & Privacy</button></div>`;
+
+  wireComfortBar(renderHome); wireMascots();
+  document.getElementById('soundToggle').onclick = () => { state.soundOn = !state.soundOn; saveState(); renderHome(); };
+  appEl.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { state.lang = b.dataset.lang; saveState(); renderHome(); });
+  appEl.querySelectorAll('[data-grade]').forEach(b => b.onclick = () => { state.selectedGrade = parseInt(b.dataset.grade, 10); saveState(); renderHome(); });
+  appEl.querySelectorAll('[data-pid]').forEach(b => b.onclick = () => { playChime('pop'); currentPassage = langPassages.find(p => p.id === b.dataset.pid); lastReading = null; lastRetell = null; renderReading(); });
+  appEl.querySelectorAll('[data-del-pid]').forEach(b => b.onclick = () => { if (confirm('Delete this uploaded passage?')) { state.customPassages = state.customPassages.filter(x => x.id !== b.dataset.delPid); saveState(); renderHome(); } });
+  document.getElementById('showAllBtn')?.addEventListener('click', () => { state.selectedGrade = 0; saveState(); renderHome(); });
+  document.getElementById('addHereBtn')?.addEventListener('click', renderUploadPassage);
+  document.getElementById('uploadTopBtn').onclick = renderUploadPassage;
+  document.getElementById('stickerBtn').onclick = renderStickerVault;
+  document.getElementById('switchStuBtn').onclick = renderRoster;
+  document.getElementById('progressBtn').onclick = renderProgress;
+  document.getElementById('settingsBtn').onclick = renderSettings;
+}
+
+function renderStickerVault() {
+  const stu = activeStudent(), { pts, level, intoLevel } = studentLevelInfo(stu.id), unlockedIds = new Set(getAllUnlockedStickers(stu).map(s => s.id)), equipped = getEquippedStickerObj(stu);
+  appEl.innerHTML = `<div class="topbar"><button class="secondary" id="backBtn">← Back</button><h1>🏅 ${esc(stu.name)}’s Sticker Vault</h1></div>${mascotCard('celebrate', `Tap any unlocked sticker to wear it as your Read Rover badge! You are Level ${level} with ${pts} points.`)}<div class="card"><strong>Level Milestone Stickers</strong><div class="soft">Every 100 points unlocks a new level sticker! (${intoLevel}/100 pts toward Level ${level + 1})</div><div class="progress-bar"><div class="progress-fill" style="width:${intoLevel}%"></div></div><div class="sticker-grid">${LEVEL_STICKERS.map(s => { const ok = unlockedIds.has(s.id), eq = equipped.id === s.id; return `<div class="sticker ${ok ? 'unlocked' : 'locked'} ${eq ? 'equipped' : ''}" ${ok ? `data-equip="${s.id}"` : ''}><div class="sticker-icon">${s.icon}</div><div class="sticker-title">${s.title}</div><div class="soft" style="font-size:0.74em;">Level ${s.level} ${eq ? '• Equipped ✓' : ok ? '• Tap to wear' : '• Locked'}</div></div>`; }).join('')}</div></div><div class="card"><strong>Skill & Practice Stickers</strong><div class="sticker-grid">${SKILL_STICKERS.map(s => { const ok = unlockedIds.has(s.id), eq = equipped.id === s.id; return `<div class="sticker ${ok ? 'unlocked' : 'locked'} ${eq ? 'equipped' : ''}" ${ok ? `data-equip="${s.id}"` : ''}><div class="sticker-icon">${s.icon}</div><div class="sticker-title">${s.title}</div><div class="soft" style="font-size:0.74em;">${esc(s.desc)}${eq ? ' (Equipped ✓)' : ''}</div></div>`; }).join('')}</div></div>`;
+  wireMascots(); document.getElementById('backBtn').onclick = renderHome;
+  appEl.querySelectorAll('[data-equip]').forEach(el => el.onclick = () => { stu.equippedSticker = el.dataset.equip; saveState(); playChime('win'); toast('Profile sticker updated!'); renderStickerVault(); });
+}
+
+function renderReading() {
+  const p = currentPassage, loc = LANGS[p.lang].locale;
+  const rawSentences = (p.text.match(/[^.!?\n।]+[.!?\n।]*/g) || [p.text]).map(s => s.trim()).filter(Boolean), wordMeta = [];
+  const sentenceHtml = rawSentences.map((sent, sIdx) => {
+    const spans = displayTokens(sent).map(w => { const idx = wordMeta.length; wordMeta.push({ display: w, norm: normalizeToken(w), sIdx }); return `<span class="live-w" id="lw_${idx}">${esc(w)}</span>`; }).join(' ');
+    return `<span class="sent-chunk ${sIdx === 0 ? 'focused' : ''}" data-sidx="${sIdx}">${spans}</span> `;
+  }).join('');
+  let isRec = false, focusedSent = 0;
+  appEl.innerHTML = `<div class="topbar"><button class="secondary" id="backBtn">← Back</button><h1>${p.emoji || '📖'} ${esc(p.title)}</h1><span class="badge">Class ${p.grade}</span></div>${comfortBarHtml()}${mascotCard('listening', 'Take your time! Hear me read first, turn on the Focus Ruler, or start reading aloud whenever ready.')}<div class="card row"><button class="secondary" id="ttsSlow">🐢 Hear Slow (0.75×)</button><button class="secondary" id="ttsNorm">🔊 Hear Normal</button><button class="secondary" id="ttsStop">⏹ Stop Audio</button><button class="${state.readingRuler ? '' : 'secondary'}" id="rulerBtn">📏 Focus Ruler: ${state.readingRuler ? 'ON' : 'OFF'}</button></div><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span class="soft">${state.readingRuler ? 'Tap any sentence to move the Focus Ruler' : 'Live Word Progress'}</span><span class="badge" id="progBadge">0 / ${wordMeta.length} words</span></div><div class="progress-bar"><div class="progress-fill" id="readProgFill" style="width:0%"></div></div><div class="passage-box ${state.readingRuler ? 'ruler-on' : ''}" id="passageLive" style="margin-top:10px;">${sentenceHtml}</div></div><div class="card"><div class="status-pill"><span class="dot" id="micDot"></span><span id="statusLbl">Ready to listen (90s cap)</span></div><div class="meter-wrap"><div class="meter-fill" id="micMeter"></div></div><div id="liveText" class="soft" style="min-height:36px;margin-bottom:10px;">Heard words will appear here...</div><button id="micBtn" style="width:100%;margin-bottom:8px;">🎤 Start Listening (Live Mic)</button><button class="secondary" id="demoBtn" style="width:100%;">⚡ Demo Mode (Simulate Reading)</button></div>`;
+  wireComfortBar(renderReading); wireMascots();
+  document.getElementById('backBtn').onclick = () => { stopSpeechSession(false); window.speechSynthesis?.cancel(); renderHome(); };
+  document.getElementById('ttsSlow').onclick = () => speakText(p.text, loc, 0.75);
+  document.getElementById('ttsNorm').onclick = () => speakText(p.text, loc, 1.0);
+  document.getElementById('ttsStop').onclick = () => window.speechSynthesis?.cancel();
+  document.getElementById('rulerBtn').onclick = () => { state.readingRuler = !state.readingRuler; saveState(); renderReading(); };
+  function setFocusedSentence(sIdx) { focusedSent = sIdx; appEl.querySelectorAll('.sent-chunk').forEach(el => el.classList.toggle('focused', parseInt(el.dataset.sidx, 10) === sIdx)); }
+  appEl.querySelectorAll('.sent-chunk').forEach(el => el.onclick = () => setFocusedSentence(parseInt(el.dataset.sidx, 10)));
+  const micBtn = document.getElementById('micBtn'), statusLbl = document.getElementById('statusLbl'), liveText = document.getElementById('liveText'), micDot = document.getElementById('micDot'), micMeter = document.getElementById('micMeter'), progBadge = document.getElementById('progBadge'), readProgFill = document.getElementById('readProgFill'), normWords = wordMeta.map(m => m.norm);
+  let prevCursor = 0;
+  function updateLiveHighlight(heard) {
+    const cursor = computeLiveCursor(normWords, heard);
+    if (cursor !== prevCursor) {
+      for (let i = 0; i < wordMeta.length; i++) { const el = document.getElementById('lw_' + i); if (el) el.className = i < cursor ? 'live-w done' : i === cursor ? 'live-w curr' : 'live-w'; }
+      if (state.readingRuler && cursor < wordMeta.length && wordMeta[cursor].sIdx !== focusedSent) setFocusedSentence(wordMeta[cursor].sIdx);
+      progBadge.textContent = `${cursor} / ${wordMeta.length} words`; readProgFill.style.width = `${Math.round((cursor / Math.max(1, wordMeta.length)) * 100)}%`; prevCursor = cursor;
+    }
+  }
+  micBtn.onclick = () => {
+    if (!isRec) {
+      isRec = true; prevCursor = -1; updateLiveHighlight(''); micBtn.textContent = '⏹ Finish Reading'; micDot.classList.add('live');
+      startSpeechSession(loc, 90, micMeter, (txt) => { liveText.textContent = txt || 'Listening...'; updateLiveHighlight(txt); }, (sil, sec) => { statusLbl.textContent = `${sil} • ${sec}s`; }, (finalTxt, wallMs, pauseMs, acousticStats, rawCombined) => { isRec = false; lastReading = scoreReading(p.text, finalTxt, wallMs, pauseMs); lastRawTranscript = rawCombined; lastAcousticStats = acousticStats; lastIsLiveMic = true; renderRetell(); }, (err) => { isRec = false; micBtn.textContent = '🎤 Start Listening (Live Mic)'; micDot.classList.remove('live'); statusLbl.textContent = err; });
+    } else { micBtn.textContent = 'Finishing...'; stopSpeechSession(true); }
+  };
+  document.getElementById('demoBtn').onclick = () => {
+    stopSpeechSession(false);
+    const sim = wordMeta.map(m => m.display).slice(0, Math.max(4, wordMeta.length - 2)).map((w, idx) => idx === 4 ? 'wrongword' : w).join(' ');
+    lastReading = scoreReading(p.text, sim, 30000, 4000); lastRawTranscript = sim; lastAcousticStats = null; lastIsLiveMic = false; renderRetell();
+  };
+}
+
+function renderRetell() {
+  const p = currentPassage, key = getStoryKeyForPassage(p), qs = QUESTIONS[p.id] || [], loc = LANGS[p.lang].locale; let isRec = false;
+  appEl.innerHTML = `<div class="topbar"><button class="secondary" id="backBtn">← Home</button><h1>Step 2: Tell It Back</h1></div>${mascotCard('happy', 'Well done! Now tell me what happened in your own words. Tap 🔊 next to any question to hear it read aloud!')}${key ? `<div class="card"><strong>1. Spoken Retell ${p.isCustom ? '(Auto-Generated Key)' : '(6-Element Story Map)'}</strong><p class="soft">Mention: <em>Who, Where, Problem, What Happened, Ending,</em> and <em>Why</em>.</p><div class="status-pill"><span class="dot" id="rDot"></span><span id="rStatus">Tap mic or type retell (60s cap)</span></div><div class="meter-wrap"><div class="meter-fill" id="rMeter"></div></div><textarea id="retellBox" rows="4" placeholder="Spoken retell appears here (or type/edit to test)..."></textarea><div class="row"><button id="rMicBtn">🎤 Record Retell</button><button class="secondary" id="rDemoBtn">⚡ Fill Sample Strong Retell</button></div></div>` : ''}${qs.length ? `<div class="card"><strong>2. Two Quick Questions (Tap 🔊 to hear)</strong>${qs.map((q, qi) => `<div style="margin-top:14px;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><span class="badge">${q.kind}</span> <strong>${esc(q.text)}</strong></div><button class="secondary small" data-read-q="${qi}">🔊 Read Aloud</button></div>${q.options.map((opt, oi) => `<label class="mcq-opt"><input type="radio" name="q_${qi}" value="${oi}" /> ${esc(opt)}</label>`).join('')}</div>`).join('')}</div>` : ''}<div class="card"><button id="finishBtn" style="width:100%;">Generate Detailed Report & Stars ✨ →</button></div>`;
+  wireMascots(); document.getElementById('backBtn').onclick = () => { stopSpeechSession(false); renderHome(); };
+  appEl.querySelectorAll('[data-read-q]').forEach(btn => btn.onclick = () => { const q = qs[parseInt(btn.dataset.readQ, 10)]; speakText(`${q.text}. Option 1: ${q.options[0]}. Option 2: ${q.options[1]}. Option 3: ${q.options[2]}.`, loc, 0.9); });
+  if (key) {
+    const rMicBtn = document.getElementById('rMicBtn'), rStatus = document.getElementById('rStatus'), rDot = document.getElementById('rDot'), rBox = document.getElementById('retellBox'), rMeter = document.getElementById('rMeter');
+    rMicBtn.onclick = () => {
+      if (!isRec) { isRec = true; rMicBtn.textContent = '⏹ Stop Retell'; rDot.classList.add('live'); startSpeechSession(loc, 60, rMeter, (txt) => { rBox.value = txt; }, (sil, sec) => { rStatus.textContent = `${sil} • ${sec}s`; }, (txt) => { isRec = false; rMicBtn.textContent = '🎤 Record Retell'; rDot.classList.remove('live'); if (txt) rBox.value = txt; rStatus.textContent = 'Retell captured!'; }, (err) => { isRec = false; rMicBtn.textContent = '🎤 Record Retell'; rDot.classList.remove('live'); rStatus.textContent = err; }); }
+      else stopSpeechSession(true);
+    };
+    document.getElementById('rDemoBtn').onclick = () => { rBox.value = p.text; };
+  }
+  document.getElementById('finishBtn').onclick = () => {
+    stopSpeechSession(false);
+    const rText = key ? (document.getElementById('retellBox').value || '').trim() : ''; lastRetell = (key && rText) ? scoreRetell(rText, key) : null;
+    let litOk = null, infOk = null;
+    qs.forEach((q, qi) => { const c = document.querySelector(`input[name="q_${qi}"]:checked`); if (c) { const ok = parseInt(c.value, 10) === q.correctIndex; if (q.kind === 'LITERAL') litOk = ok; else infOk = ok; } });
+    renderResult(litOk, infOk);
+  };
+}
+
+function renderResult(litOk, infOk) {
+  const p = currentPassage, stu = activeStudent(), r = lastReading, effAcc = r.unfinished ? r.accuracyOnReached : r.accuracy;
+  const prevUnlocked = new Set(getAllUnlockedStickers(stu).map(s => s.id));
+  const prevBest = state.sessions.filter(s => s.studentId === stu.id).reduce((m, s) => Math.max(m, s.standardWcpm), 0);
+  const diag = diagnose(p.grade, r, lastRetell, litOk, infOk), reward = computeReward(lastRetell ? lastRetell.total : null, r.standardWcpm, prevBest);
+  const signals = analyzeSessionSignals(r, lastRetell, lastRawTranscript, lastAcousticStats, lastIsLiveMic), plan = buildImprovementPlan(diag, signals.errPat, r, lastRetell);
+
+  state.sessions.push({ id: 'ses-' + Date.now(), studentId: stu.id, studentName: stu.name, passageId: p.id, passageTitle: p.title, grade: p.grade, lang: p.lang, standardWcpm: r.standardWcpm, activeWcpm: r.activeWcpm, accuracy: effAcc, retellTotal: lastRetell ? lastRetell.total : null, literalCorrect: litOk, inferenceCorrect: infOk, profile: diag.profile, stars: reward.stars, points: reward.points, durationSec: r.durationSec, isLiveMic: lastIsLiveMic, signals, timestamp: Date.now() });
+  saveState();
+
+  const stuSessions = state.sessions.filter(s => s.studentId === stu.id), newStickers = getAllUnlockedStickers(stu).filter(s => !prevUnlocked.has(s.id)), agg = aggregateStudentSignals(stuSessions);
+  if (reward.stars >= 2 || newStickers.length) { playChime('win'); setTimeout(launchConfetti, 150); } else playChime('pop');
+
+  const owlMood = reward.stars >= 3 ? 'celebrate' : reward.stars >= 1 ? 'happy' : 'helper';
+  const owlMsg = reward.stars >= 3 ? `Woohoo, ${stu.name}! Three stars! You read accurately and explained the story wonderfully!` : newStickers.length ? `Awesome, ${stu.name}! You just unlocked a new sticker for your Read Rover Vault!` : effAcc < 90 ? `Great effort, ${stu.name}! Tap any highlighted word below or try Flashcards.` : `Nice reading! Check your Detailed Report below to see your next step.`;
+  const ringColor = effAcc >= 90 ? '#16a34a' : effAcc >= 75 ? '#d97706' : '#dc2626', circ = 2 * Math.PI * 52, offset = circ * (1 - effAcc / 100), tgt = targetWcpm(p.grade);
+  const pctCor = r.total ? (r.correct / r.total) * 100 : 0, pctSub = r.total ? (r.misread / r.total) * 100 : 0, pctMis = r.total ? (r.skipped / r.total) * 100 : 0, pctUnr = r.total ? (r.notReached / r.total) * 100 : 0;
+  const practiceWords = r.words.filter(w => w.status === 'SUBSTITUTED' || w.status === 'MISSED').filter((w, idx, arr) => arr.findIndex(x => x.expected.toLowerCase() === w.expected.toLowerCase()) === idx).sort((a, b) => b.expected.length - a.expected.length);
+
+  let signalSectionHtml = !agg.ready ? `<div class="signal-card"><strong>Gathering Baseline (${agg.validCount} of ${agg.needed} live-mic sessions)</strong><p class="soft" style="margin:6px 0 0;">To prevent false alarms from a single shy, tired, or noisy reading, Read Rover requires at least <strong>3 clear live-microphone readings</strong> before showing multi-session speech fluency or reading-pattern prediction scores.${!signals.validForSignals ? `<br/><em>This session was excluded: ${esc(signals.reasonExcluded)}.</em>` : '<br/><em>This live reading was recorded cleanly toward the baseline.</em>'}</p></div>` : `<div class="signal-card ${agg.fluencyTier.cls}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong>Speech Fluency / Disfluency Observation Score</strong><span class="badge" style="color:${agg.fluencyTier.color};border-color:${agg.fluencyTier.color};">${agg.fluencyIndex} / 100 • ${agg.fluencyTier.label}</span></div><div class="meter-score"><div class="meter-score-fill" style="width:${agg.fluencyIndex}%;background:${agg.fluencyTier.color};"></div></div><div class="soft">Median across last ${agg.validCount} clean live-mic readings (combining raw repetition rate, acoustic micro-pause bursts, and mid-sentence blocks).</div></div><div class="signal-card ${agg.dyslexiaTier.cls}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong>Dyslexia-Consistent Reading Pattern Index</strong><span class="badge" style="color:${agg.dyslexiaTier.color};border-color:${agg.dyslexiaTier.color};">${agg.dyslexiaIndex} / 100 • ${agg.dyslexiaTier.label}</span></div><div class="meter-score"><div class="meter-score-fill" style="width:${agg.dyslexiaIndex}%;background:${agg.dyslexiaTier.color};"></div></div><div class="soft">Tracks multi-session decoding vs. oral comprehension split, visually confusable letter/word swaps, and longer-word decoding effort.</div></div>`;
+
+  appEl.innerHTML = `<div class="topbar"><button class="secondary no-print" id="homeBtn">← Home</button><h1>Read Rover Report — ${esc(stu.name)}</h1><div style="display:flex;gap:6px;"><button class="secondary small no-print" id="copyRepBtn">📋 Copy</button><button class="small no-print" id="printRepBtn">🖨 Print / PDF</button></div></div>${mascotCard(owlMood, owlMsg)}${newStickers.length ? `<div class="card center" style="border-color:#f59e0b;background:rgba(245,158,11,0.08);"><strong>🎉 New Sticker${newStickers.length > 1 ? 's' : ''} Saved to Your Vault!</strong><div class="row" style="justify-content:center;margin-top:8px;">${newStickers.map(b => `<div class="badge" style="font-size:0.95em;padding:6px 12px;">${b.icon} ${b.title}</div>`).join('')}</div><button class="secondary small no-print" id="openVaultBtn" style="margin-top:10px;">Open Sticker Vault →</button></div>` : ''}<div class="charts-grid"><div class="card center" style="margin-bottom:0;"><strong>1. Accuracy & Stars</strong><svg width="136" height="136" viewBox="0 0 136 136" style="display:block;margin:8px auto;"><circle cx="68" cy="68" r="52" fill="none" stroke="var(--border)" stroke-width="12"/><circle cx="68" cy="68" r="52" fill="none" stroke="${ringColor}" stroke-width="12" stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round" transform="rotate(-90 68 68)"/><text x="68" y="70" text-anchor="middle" fill="var(--ink)" font-size="25" font-weight="800">${effAcc}%</text><text x="68" y="88" text-anchor="middle" fill="var(--ink-soft)" font-size="11">Accuracy</text></svg><div class="stars">${'★'.repeat(reward.stars)}${'☆'.repeat(3 - reward.stars)}</div><div><strong>+${reward.points} pts</strong>${reward.isPersonalBest ? ' 🏆 Personal Best!' : ''}</div><div class="soft">${esc(reward.label)}</div></div><div class="card" style="margin-bottom:0;"><strong>2. Speed vs. Class ${p.grade} Target</strong>${buildSpeedChartSvg(r.standardWcpm, r.activeWcpm, tgt, p.grade)}<div class="soft" style="margin-top:6px;">${r.pauseSec > 0 ? `Pauses: ${r.pauseSec}s. ` : ''}${r.unfinished && r.stopIndex >= 0 ? `Stopped at word ${r.stopIndex + 1}/${r.total} (${r.stopPercent}%).` : 'Finished the whole passage!'}</div></div><div class="card" style="margin-bottom:0;"><strong>3. Word Breakdown (${r.total} words)</strong><div class="stacked-bar"><div class="sb-seg" style="width:${pctCor}%;background:#16a34a;"></div><div class="sb-seg" style="width:${pctSub}%;background:#f59e0b;"></div><div class="sb-seg" style="width:${pctMis}%;background:#dc2626;"></div><div class="sb-seg" style="width:${pctUnr}%;background:#94a3b8;"></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:0.88em;margin-top:10px;"><div><span style="color:#16a34a;">●</span> Correct: <strong>${r.correct}</strong></div><div><span style="color:#d97706;">●</span> Misread: <strong>${r.misread}</strong></div><div><span style="color:#dc2626;">●</span> Skipped: <strong>${r.skipped}</strong></div><div><span style="color:#94a3b8;">●</span> Unreached: <strong>${r.notReached}</strong></div></div></div><div class="card center" style="margin-bottom:0;"><strong>4. Story Comprehension Web ${lastRetell ? `(${lastRetell.total}/12)` : ''}</strong>${buildRadarSvg(lastRetell)}</div></div><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;"><strong>📋 Detailed Reading Report & Improvement Plan</strong><span class="badge">${esc(p.title)} • Class ${p.grade}</span></div><div class="report-box"><strong>Core Diagnosis (Simple View of Reading):</strong> ${esc(diag.headline)}<div class="soft" style="margin-top:4px;">${esc(diag.detail)}</div></div><div class="report-box"><strong>Error Pattern Breakdown:</strong><ul style="margin:6px 0 0;padding-left:20px;font-size:0.92em;"><li>Multi-syllable / longer words (5+ letters) misread: <strong>${signals.errPat.longWordErrors}</strong></li><li>Short sight words misread: <strong>${signals.errPat.shortWordErrors}</strong></li><li>Skipped words mid-passage: <strong>${signals.errPat.skippedCount}</strong></li><li>Visually similar / letter-order swaps: <strong>${signals.errPat.visualConfusions}</strong>${signals.errPat.confusionExamples.length ? ` (${esc(signals.errPat.confusionExamples.join(', '))})` : ''}</li>${lastRetell ? `<li>Retell Comprehension: <strong>${lastRetell.total}/12 (${lastRetell.band})</strong> — Inference ("Why"): <strong>${lastRetell.inferenceScore}/2</strong></li>` : ''}</ul></div><div class="report-box"><strong>🎯 How to Improve This Week (Step-by-Step Plan):</strong><ol style="margin:6px 0 0;padding-left:20px;font-size:0.93em;">${plan.map(step => `<li style="margin-bottom:5px;">${esc(step)}</li>`).join('')}</ol></div>${effAcc < 90 && p.grade > 1 ? `<button class="secondary no-print" id="easierClassBtn" style="width:100%;margin-top:10px;">⬇️ Try an Easier Class ${p.grade - 1} Story</button>` : ''}</div><div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;"><strong>🛡️ Supportive Speech & Reading Pattern Indicator (Non-Diagnostic)</strong><span class="badge">Anti-False-Alarm Guard Active</span></div><p class="soft" style="margin:6px 0 0;">Tracks multi-session patterns to guide gentle classroom support. It is <strong>not a medical diagnosis</strong>, and single noisy or nervous sessions never trigger alerts.</p>${signalSectionHtml}</div><div class="card"><strong>Word-by-Word Trace (Tap any word to hear it)</strong><div class="soft" style="margin:4px 0 10px;">Green = Correct • Amber underline = Misread • Red strike = Skipped • Grey = Not reached</div><div>${r.words.map((w, idx) => `<span class="trace-word ${w.status === 'CORRECT' ? 'w-correct' : w.status === 'SUBSTITUTED' ? 'w-sub' : w.status === 'MISSED' ? 'w-missed' : 'w-unreached'}" data-wi="${idx}">${esc(w.expected)}</span>`).join('')}</div></div>${lastRetell ? `<div class="card"><strong>Story Map Verbatim Evidence (${lastRetell.total}/12 — ${lastRetell.band})</strong>${lastRetell.elements.map(el => `<div class="evidence-row"><strong>${el.score === 2 ? '●●' : el.score === 1 ? (el.unsure ? '●? (possible mishearing)' : '●○') : '○○'} ${ELEMENT_LABELS[el.kind]}</strong>${el.evidence ? `<div class="soft">"${esc(el.evidence)}"</div>` : '<div class="soft">Not mentioned</div>'}</div>`).join('')}</div>` : ''}${practiceWords.length ? `<div class="card no-print"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><strong>Words to Practise (${practiceWords.length})</strong><button class="small" id="flashBtn">🃏 Launch Word Flashcards</button></div><div class="row" style="margin-top:8px;">${practiceWords.slice(0, 8).map(w => `<button class="secondary" data-speak="${esc(w.expected)}">🔊 ${esc(w.expected)} (${w.heard ? 'heard: ' + esc(w.heard) : 'skipped'})</button>`).join('')}</div></div>` : ''}<div class="card row no-print"><button id="rereadBtn">🔁 Re-read Story</button><button class="secondary" id="goHomeBtn">🏠 Read Rover Home</button></div>`;
+
+  wireMascots(); document.getElementById('homeBtn').onclick = renderHome; document.getElementById('goHomeBtn').onclick = renderHome; document.getElementById('rereadBtn').onclick = renderReading;
+  document.getElementById('openVaultBtn')?.addEventListener('click', renderStickerVault); document.getElementById('printRepBtn').onclick = () => window.print();
+  document.getElementById('copyRepBtn').onclick = () => { navigator.clipboard?.writeText(`Read Rover Report — ${stu.name} (Class ${p.grade})\nStory: ${p.title}\nAccuracy: ${effAcc}% | Speed: ${r.standardWcpm} WCPM\nDiagnosis: ${diag.headline}\nPlan:\n- ${plan.join('\n- ')}`).then(() => toast('Report copied!')).catch(() => {}); };
+  document.getElementById('easierClassBtn')?.addEventListener('click', () => { state.selectedGrade = p.grade - 1; saveState(); renderHome(); });
+  document.getElementById('flashBtn')?.addEventListener('click', () => renderFlashcards(practiceWords, p.lang));
+  appEl.querySelectorAll('[data-wi]').forEach(el => el.onclick = () => { const w = r.words[parseInt(el.dataset.wi, 10)]; speakText(w.expected, LANGS[p.lang].locale, 0.78); toast(`${w.expected}: ${w.status === 'CORRECT' ? 'Read correctly!' : w.status === 'SUBSTITUTED' ? `App heard "${w.heard}"` : w.status === 'MISSED' ? 'Word was skipped' : 'Not reached yet'}`); });
+  appEl.querySelectorAll('[data-speak]').forEach(el => el.onclick = () => speakText(el.dataset.speak, LANGS[p.lang].locale, 0.72));
+}
+
+function renderUploadPassage() {
+  const defaultGrade = state.selectedGrade && state.selectedGrade > 0 ? state.selectedGrade : activeStudent().grade;
+  appEl.innerHTML = `<div class="topbar"><button class="secondary" id="backBtn">← Back</button><h1>📤 Upload / Add Passage</h1></div><div class="card"><strong>Upload a Text File (.txt or .md)</strong><p class="soft">Pick a file from your computer or drag & drop it below. Read Rover saves it to Neon DB (when connected) and auto-creates a comprehension key!</p><div class="dropzone" id="dropzone"><div style="font-size:1.8em;">📄</div><strong>Click to choose a .txt / .md file</strong><div class="soft">or drag and drop a text file here</div><input type="file" id="fileInput" accept=".txt,.md,text/plain" style="display:none;" /></div><div id="fileStatus" class="soft" style="margin-bottom:8px;"></div><strong>Passage Details (Editable)</strong><input type="text" id="cpTitle" placeholder="Chapter / Story Title" /><div class="row"><select id="cpGrade">${[1,2,3,4,5,6,7].map(g => `<option value="${g}" ${g===defaultGrade?'selected':''}>Class ${g}</option>`).join('')}</select><select id="cpLang">${Object.values(LANGS).map(l => `<option value="${l.code}" ${l.code===state.lang?'selected':''}>${l.label}</option>`).join('')}</select></div><textarea id="cpBody" rows="7" placeholder="Uploaded text appears here — or paste/type any textbook paragraph..."></textarea><div id="wordPreview" class="soft" style="margin-bottom:10px;">0 words ready</div><button id="cpSave" style="width:100%;">Save Passage & Start Reading →</button></div>`;
+  const dropzone = document.getElementById('dropzone'), fileInput = document.getElementById('fileInput'), cpTitle = document.getElementById('cpTitle'), cpBody = document.getElementById('cpBody'), fileStatus = document.getElementById('fileStatus'), wordPreview = document.getElementById('wordPreview');
+  function updateCount() { const wc = displayTokens(cpBody.value).length; wordPreview.textContent = `${wc} words ready${wc >= 5 ? ' ✓' : ' (minimum 5 words)'}`; }
+  cpBody.oninput = updateCount;
+  function handleFile(file) { if (!file) return; const reader = new FileReader(); reader.onload = () => { const c = String(reader.result || '').replace(/\r\n/g, '\n').trim(); cpBody.value = c; if (!cpTitle.value.trim()) cpTitle.value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '); fileStatus.textContent = `✓ Loaded "${file.name}" (${displayTokens(c).length} words).`; updateCount(); playChime('tap'); }; reader.readAsText(file, 'UTF-8'); }
+  dropzone.onclick = () => fileInput.click(); fileInput.onchange = () => handleFile(fileInput.files[0]);
+  dropzone.ondragover = (e) => { e.preventDefault(); dropzone.classList.add('drag'); }; dropzone.ondragleave = () => dropzone.classList.remove('drag'); dropzone.ondrop = (e) => { e.preventDefault(); dropzone.classList.remove('drag'); handleFile(e.dataTransfer.files[0]); };
+  document.getElementById('backBtn').onclick = renderHome;
+  document.getElementById('cpSave').onclick = () => {
+    const text = cpBody.value.trim(); if (displayTokens(text).length < 5) { toast('Please upload or enter at least 5 words.'); return; }
+    const g = parseInt(document.getElementById('cpGrade').value, 10) || 3, langCode = document.getElementById('cpLang').value || 'en';
+    const p = { id: 'custom-' + Date.now(), title: cpTitle.value.trim() || 'Uploaded Passage', grade: g, lang: langCode, text, emoji: '📝', isCustom: true };
+    state.customPassages.push(p); state.lang = langCode; state.selectedGrade = g; saveState(); currentPassage = p; renderReading();
+  };
+}
+
+function renderFlashcards(words, langCode) {
+  let idx = 0; const loc = LANGS[langCode].locale;
+  function draw() {
+    if (idx >= words.length) {
+      playChime('win'); launchConfetti();
+      appEl.innerHTML = `<div class="topbar"><button class="secondary" id="backBtn">← Home</button><h1>Flashcards Complete!</h1></div>${mascotCard('celebrate', 'High-five! You practised every tricky word! Ready to try the story again?')}<div class="card row"><button id="retryBtn">🔁 Re-read Story Now</button><button class="secondary" id="homeBtn">🏠 Home</button></div>`;
+      wireMascots(); document.getElementById('backBtn').onclick = renderHome; document.getElementById('homeBtn').onclick = renderHome; document.getElementById('retryBtn').onclick = renderReading; return;
+    }
+    const w = words[idx];
+    appEl.innerHTML = `<div class="topbar"><button class="secondary" id="backBtn">← Home</button><h1>🃏 Word Practice (${idx + 1}/${words.length})</h1></div>${mascotCard('helper', 'Listen carefully to the word, say it aloud twice, then tap "Got it!"')}<div class="card"><div class="flashcard"><span class="badge">${w.heard ? `App heard "${esc(w.heard)}"` : 'Skipped word'}</span><div class="flashword">${esc(w.expected)}</div><div class="row" style="margin-top:14px;"><button class="secondary" id="fSlow">🐢 Slow (0.65×)</button><button class="secondary" id="fNorm">🔊 Normal (1.0×)</button></div></div><button id="gotItBtn" style="width:100%;">Got it! Next Word ✓ →</button></div>`;
+    wireMascots(); document.getElementById('backBtn').onclick = renderHome; document.getElementById('fSlow').onclick = () => speakText(w.expected, loc, 0.65); document.getElementById('fNorm').onclick = () => speakText(w.expected, loc, 1.0); document.getElementById('gotItBtn').onclick = () => { playChime('tap'); idx++; draw(); };
+  }
+  draw();
+}
+
+function renderRoster() {
+  appEl.innerHTML = `<div class="topbar"><button class="secondary" id="backBtn">← Back</button><h1>Classroom Roster</h1></div><div class="card"><strong>Select Active Student</strong><div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">${state.students.map(s => `<button class="${s.id === state.activeStudentId ? '' : 'secondary'}" data-sid="${esc(s.id)}">${getEquippedStickerObj(s).icon} ${s.id === state.activeStudentId ? '✓ ' : ''}${esc(s.name)} — Class ${s.grade}</button>`).join('')}</div></div><div class="card"><strong>Add New Student</strong><input type="text" id="newStuName" placeholder="Student nickname (optional)" /><select id="newStuGrade">${[1,2,3,4,5,6,7].map(g => `<option value="${g}" ${g===3?'selected':''}>Class ${g}</option>`).join('')}</select><button id="addStuBtn" style="width:100%;">Save & Switch Student</button></div>`;
+  document.getElementById('backBtn').onclick = renderHome;
+  appEl.querySelectorAll('[data-sid]').forEach(b => b.onclick = () => { state.activeStudentId = b.dataset.sid; state.selectedGrade = activeStudent().grade; saveState(); renderHome(); });
+  document.getElementById('addStuBtn').onclick = () => { const name = document.getElementById('newStuName').value.trim() || `Student ${state.students.length + 1}`, grade = parseInt(document.getElementById('newStuGrade').value, 10) || 3, s = { id: 'stu-' + Date.now(), name, grade, equippedSticker: 'lvl_1' }; state.students.push(s); state.activeStudentId = s.id; state.selectedGrade = grade; saveState(); renderHome(); };
+}
+
+function renderProgress() {
+  const stu = activeStudent(), list = state.sessions.filter(s => s.studentId === stu.id).sort((a, b) => a.timestamp - b.timestamp), recent = list.filter(s => s.timestamp >= Date.now() - 7 * 86400000);
+  const mins = recent.length ? Math.max(1, Math.ceil(recent.reduce((a, b) => a + b.durationSec, 0) / 60)) : 0, avgAcc = recent.length ? Math.round(recent.reduce((a, b) => a + b.accuracy, 0) / recent.length) : 0;
+  const best = recent.length ? Math.max(...recent.map(s => s.standardWcpm)) : 0, change = recent.length >= 2 ? recent[recent.length - 1].standardWcpm - recent[0].standardWcpm : 0, stars = recent.reduce((a, b) => a + b.stars, 0), agg = aggregateStudentSignals(list);
+  const last10 = list.slice(-10), pts = last10.map(s => s.standardWcpm), accs = last10.map(s => s.accuracy), tgt = targetWcpm(stu.grade), maxV = Math.max(tgt + 15, ...pts, 60), W = 640, H = 180, pad = 32, yFor = v => pad + (H - 2 * pad) * (1 - v / maxV);
+  const coords = pts.map((v, i) => [pts.length === 1 ? W / 2 : pad + (i * (W - 2 * pad)) / (pts.length - 1), yFor(v)]);
+  appEl.innerHTML = `<div class="topbar"><button class="secondary" id="backBtn">← Back</button><h1>Progress — ${esc(stu.name)}</h1></div><div class="card"><strong>7-Day Parent / Teacher Summary</strong><p style="margin-top:8px;">${recent.length === 0 ? 'No readings logged in the last 7 days yet.' : `Readings: <strong>${recent.length}</strong> (~${mins} min) • Average Accuracy: <strong>${avgAcc}%</strong><br/>Best Speed: <strong>${best} WCPM</strong> • 7-Day Change: <strong>${change >= 0 ? '+' : ''}${change} WCPM</strong> • Stars: <strong>${stars}</strong>`}</p></div><div class="card"><strong>🛡️ Multi-Session Speech & Reading Pattern Overview</strong>${!agg.ready ? `<p class="soft" style="margin-top:6px;">Baseline in progress: <strong>${agg.validCount} of ${agg.needed}</strong> clean live-microphone readings completed.</p>` : `<div class="row" style="margin-top:8px;"><div class="signal-card ${agg.fluencyTier.cls}" style="margin-top:0;"><strong>Speech Fluency Index</strong><div style="font-size:1.25em;font-weight:800;color:${agg.fluencyTier.color};">${agg.fluencyIndex} / 100</div><div class="soft">${agg.fluencyTier.label}</div></div><div class="signal-card ${agg.dyslexiaTier.cls}" style="margin-top:0;"><strong>Dyslexia-Pattern Index</strong><div style="font-size:1.25em;font-weight:800;color:${agg.dyslexiaTier.color};">${agg.dyslexiaIndex} / 100</div><div class="soft">${agg.dyslexiaTier.label}</div></div></div>`}</div><div class="card"><strong>WCPM Speed Trend (Last 10 Readings)</strong><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:8px;"><line x1="${pad}" y1="${yFor(tgt)}" x2="${W - pad}" y2="${yFor(tgt)}" stroke="#16a34a" stroke-dasharray="6,6" stroke-width="2"/><text x="${pad}" y="${yFor(tgt) - 6}" fill="#16a34a" font-size="13">Class ${stu.grade} Target (${tgt})</text>${coords.length > 1 ? `<polyline fill="none" stroke="var(--accent)" stroke-width="3" points="${coords.map(c => c.join(',')).join(' ')}"/>` : ''}${coords.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="5.5" fill="var(--accent)"/><text x="${x}" y="${y - 10}" text-anchor="middle" fill="var(--ink)" font-size="12">${pts[i]}</text>`).join('')}${!pts.length ? `<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--ink-soft)" font-size="14">Complete readings to draw the speed line.</text>` : ''}</svg></div><div class="card"><strong>Accuracy History (Last 10 Readings)</strong><svg viewBox="0 0 ${W} 150" style="width:100%;height:auto;margin-top:8px;"><line x1="20" y1="28" x2="${W - 20}" y2="28" stroke="#16a34a" stroke-dasharray="5,5" stroke-width="1.5"/><text x="22" y="22" fill="#16a34a" font-size="11">90% Independent Threshold</text>${accs.map((a, i) => { const bw = 38, gap = accs.length > 1 ? (W - 80 - bw * accs.length) / (accs.length - 1) : 0, x = accs.length === 1 ? W/2 - bw/2 : 40 + i * (bw + Math.max(8, gap)), bh = Math.max(4, (a / 100) * 100), y = 128 - bh, col = a >= 90 ? '#16a34a' : a >= 75 ? '#f59e0b' : '#dc2626'; return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="6" fill="${col}"/><text x="${x + bw/2}" y="${y - 5}" text-anchor="middle" fill="var(--ink)" font-size="11" font-weight="700">${a}%</text>`; }).join('')}${!accs.length ? `<text x="${W/2}" y="80" text-anchor="middle" fill="var(--ink-soft)" font-size="14">No accuracy bars yet.</text>` : ''}</svg></div><div class="card"><strong>School Register Export (All Students)</strong><button id="csvBtn" style="width:100%;margin-top:8px;">📤 Download Read Rover CSV Report</button></div>`;
+  document.getElementById('backBtn').onclick = renderHome;
+  document.getElementById('csvBtn').onclick = () => {
+    const rows = ['Date,Student,Class,Language,Passage,LiveMic,StandardWCPM,ActiveWCPM,AccuracyPct,RetellOutOf12,Diagnosis,Stars,FluencyObsScore,DyslexiaPatternScore'];
+    const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    state.sessions.slice().reverse().forEach(s => rows.push([csvEsc(new Date(s.timestamp).toLocaleString()), csvEsc(s.studentName), s.grade, s.lang, csvEsc(s.passageTitle), s.isLiveMic ? 'Yes' : 'Demo', s.standardWcpm, s.activeWcpm, s.accuracy, s.retellTotal ?? '', csvEsc(s.profile), s.stars, s.signals?.fluencySignal ?? '', s.signals?.dyslexiaSignal ?? ''].join(',')));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' })); a.download = 'readrover_class_report.csv'; a.click(); toast('CSV downloaded!');
+  };
+}
+
+function renderSettings() {
+  appEl.innerHTML = `
+    <div class="topbar"><button class="secondary" id="backBtn">← Back</button><h1>Neon Sync, Accessibility & Privacy</h1></div>
+    ${comfortBarHtml()}
+    <div class="card">
+      <strong>🗄️ Neon PostgreSQL Classroom Sync</strong>
+      <p class="soft">Status: <strong>${dbStatus.label}</strong>. Use a shared Classroom Code (e.g. <code>class4a</code>) so a teacher and parents see the same Neon-backed classroom roster.</p>
+      <input type="text" id="wsInput" value="${esc(state.workspace)}" placeholder="Classroom code (e.g. class4a)" />
+      <button id="wsSaveBtn" style="width:100%;">Switch / Sync Classroom Code</button>
+    </div>
+    <div class="card"><strong>Text Size</strong><div class="row" style="margin-top:8px;">${[['Normal', 1], ['Big', 1.18], ['Very Big', 1.35]].map(([lbl, sc]) => `<button class="${state.fontScale === sc ? '' : 'secondary'}" data-sc="${sc}">${state.fontScale === sc ? '✓ ' : ''}${lbl}</button>`).join('')}</div></div>
+    <div class="card"><strong>Reading Ruler (Sentence Focus)</strong><button class="${state.readingRuler ? '' : 'secondary'}" id="setRulerBtn" style="width:100%;margin-top:8px;">${state.readingRuler ? '✓ Focus Reading Ruler ON' : 'Turn ON Focus Reading Ruler'}</button></div>
+    <div class="card"><strong>Privacy Control</strong><p class="soft">Deletes all students, custom passages, stickers, and reports from this browser and synced Neon classroom.</p><button class="danger" id="wipeBtn" style="width:100%;">🗑 Delete Everything</button></div>`;
+  wireComfortBar(renderSettings); document.getElementById('backBtn').onclick = renderHome;
+  document.getElementById('wsSaveBtn').onclick = async () => {
+    const code = (document.getElementById('wsInput').value || 'default').toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'default';
+    state.workspace = code; saveState(); await pullFromNeon(false); toast(`Synced classroom: ${code}`); renderSettings();
+  };
+  appEl.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { state.fontScale = parseFloat(b.dataset.sc); saveState(); applyTheme(); renderSettings(); });
+  document.getElementById('setRulerBtn').onclick = () => { state.readingRuler = !state.readingRuler; saveState(); renderSettings(); };
+  document.getElementById('wipeBtn').onclick = async () => {
+    if (confirm('Delete all student profiles, stickers, and reading history?')) {
+      const ws = state.workspace || 'default';
+      try { await fetch(`./api/state?workspace=${encodeURIComponent(ws)}`, { method: 'DELETE' }); } catch (e) {}
+      localStorage.removeItem(STORE_KEY); state = defaultState(); state.workspace = ws; applyTheme(); renderConsent();
+    }
+  };
+}
+
+applyTheme();
+if (state.consent) renderHome(); else renderConsent();
+pullFromNeon(true);
+</script>
+</body>
+</html>
