@@ -10,7 +10,7 @@ This guide describes the code currently in this repository. The source files are
 | `ReadRover-Web/manifest.json` | Installable web app metadata |
 | `ReadRover-Web/sw.js` | Asset caching and offline navigation fallback |
 | `android/app/src/main/java/com/vaaniread/app/` | Native Android app and reading engine |
-| `android/app/src/test/java/com/vaaniread/app/VaaniEngineTest.kt` | Seven Android unit tests |
+| `android/app/src/test/java/com/vaaniread/app/VaaniEngineTest.kt` | Android engine unit tests |
 | `.github/workflows/build-apk.yml` | Android APK build workflow |
 | `android/gradlew` | Gradle 8.7 wrapper for local builds |
 
@@ -18,7 +18,7 @@ This guide describes the code currently in this repository. The source files are
 
 ### Browser app
 
-The PWA is implemented as a single HTML file with embedded CSS and JavaScript. It uses browser speech recognition and speech synthesis for reading sessions and spoken prompts. The Web Audio API measures local microphone activity for the optional speech-pattern observations.
+The PWA is implemented as a single HTML file with embedded CSS and JavaScript. It uses browser speech synthesis for spoken prompts. For microphone reading, it requires the on-device Web Speech API, checks that a local language pack is available (and offers installation when needed), and sets `processLocally = true`. It does not fall back to remote recognition. Browsers without these APIs or languages must use Demo Mode. The Web Audio API measures microphone activity locally for optional speech-pattern observations.
 
 The manifest supports installation. The service worker precaches the app shell, caches fetched GET responses, skips `/api/` requests, falls back to the cached app page when a network request fails, and removes older caches during activation.
 
@@ -28,7 +28,7 @@ Student profiles, readings, and custom passages are saved in browser `localStora
 
 The Android application uses the package and application ID `com.vaaniread.app`, compile and target SDK 34, and minimum SDK 26. `MainActivity.kt` builds the screens and navigation in code. `SpeechController.kt` wraps Android speech recognition and text-to-speech. `LocalStore.kt` stores consent, preferences, students, passages, and readings in app-private `SharedPreferences` as JSON or primitive values. CSV reports are shared through the configured `FileProvider`.
 
-The Android speech controller requests offline recognition where the installed speech service supports it. Recognition availability and offline behavior still depend on the device's speech service. The app does not save microphone audio as a reading record.
+The Android speech controller requests offline recognition where the installed speech service supports it. Android documents this as a preference that a recognizer implementation may ignore, so local-only recognition is not guaranteed there. Recognition availability and behavior depend on the device's speech service. The app does not save microphone audio as a reading record; reading transcripts and results are saved in app-private storage.
 
 ## Reading and comprehension flow
 
@@ -56,7 +56,7 @@ From the repository root, start a local static server:
 python3 -m http.server 8000 --directory ReadRover-Web
 ```
 
-Open `http://localhost:8000` in a browser that supports the Web Speech APIs. Microphone access is subject to browser permissions.
+Open `http://localhost:8000` in a browser that supports the on-device Web Speech APIs and has a local language pack for the selected language. The browser may need an internet connection to download a pack the first time; microphone mode is unavailable if local recognition cannot be established. Microphone access is subject to browser permissions. Demo Mode remains available.
 
 ### Build and test Android
 

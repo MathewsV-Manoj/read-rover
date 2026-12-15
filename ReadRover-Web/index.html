@@ -630,12 +630,15 @@ function stopSpeechSession(deliverResult = true) {
 function startSpeechSession(locale, capSec, meterEl, onLive, onTick, onDone, onErr) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { onErr('SpeechRecognition requires Chrome or Edge. Use Demo Mode below.'); return; }
-  window.speechSynthesis?.cancel(); startMicMeter(meterEl);
+  if (!('processLocally' in SR.prototype) || typeof SR.available !== 'function' || typeof SR.install !== 'function') {
+    onErr('This browser cannot guarantee on-device speech recognition. Microphone mode is unavailable here; use Demo Mode.'); return;
+  }
   const s = { locale, capMs: capSec * 1000, segments: [], rawChunks: [], curFinal: '', curInterim: '', pauses: new PauseTracker(), startedAt: Date.now(), firstSpeech: null, lastActivity: Date.now(), rec: null, timer: null, flushTimer: null, stopping: false, finished: false, onLive, onTick, onDone, onErr };
   speechSession = s;
+  window.speechSynthesis?.cancel(); startMicMeter(meterEl);
   function launch() {
     if (speechSession !== s || s.stopping || s.finished) return;
-    const rec = new SR(); s.rec = rec; rec.lang = locale; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
+    const rec = new SR(); s.rec = rec; rec.lang = locale; rec.processLocally = true; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
     rec.onresult = (ev) => {
       if (s.finished) return; const now = Date.now();
       if (!s.firstSpeech) s.firstSpeech = now; s.lastActivity = now; s.pauses.onSpeech(now);
@@ -646,7 +649,12 @@ function startSpeechSession(locale, capSec, meterEl, onLive, onTick, onDone, onE
       }
       s.curInterim = interim.trim(); s.onLive(stitchSegments([...s.segments, (s.curFinal + ' ' + s.curInterim).trim()]));
     };
-    rec.onerror = (ev) => { if (ev.error === 'not-allowed') { s.onErr('Microphone permission blocked.'); finalizeSessionNow(s, false); } };
+    rec.onerror = (ev) => {
+      const message = ev.error === 'not-allowed'
+        ? 'Microphone permission blocked.'
+        : `On-device speech recognition stopped (${ev.error || 'unknown error'}). Use Demo Mode.`;
+      s.onErr(message); finalizeSessionNow(s, false);
+    };
     rec.onend = () => {
       if (s.finished) return;
       if (s.curFinal || s.curInterim) { s.segments.push((s.curFinal + ' ' + s.curInterim).trim()); s.curFinal = ''; s.curInterim = ''; }
@@ -660,7 +668,23 @@ function startSpeechSession(locale, capSec, meterEl, onLive, onTick, onDone, onE
     if (silSec >= 20 || (s.firstSpeech && now - s.firstSpeech >= s.capMs)) { stopSpeechSession(true); return; }
     s.onTick(silSec >= 10 ? 'Still listening...' : silSec >= 5 ? 'Waiting for you...' : 'Listening', elapsed);
   }, 400);
-  launch();
+  SR.available({ langs: [locale], processLocally: true }).then(async availability => {
+    if (speechSession !== s || s.stopping || s.finished) return;
+    if (availability === 'unavailable') {
+      onErr(`On-device recognition does not support ${locale} in this browser. Use Demo Mode.`);
+      finalizeSessionNow(s, false); return;
+    }
+    if (availability !== 'available') {
+      const accepted = window.confirm(`Read Rover needs the ${locale} on-device speech language pack. The browser may download it now. Continue?`);
+      if (!accepted) { onErr('On-device language pack not installed. Use Demo Mode.'); finalizeSessionNow(s, false); return; }
+      let installed = false;
+      try { installed = await SR.install({ langs: [locale] }); } catch (e) {}
+      if (!installed) { onErr('Could not install this on-device language pack. Use Demo Mode.'); finalizeSessionNow(s, false); return; }
+    }
+    launch();
+  }).catch(() => {
+    if (speechSession === s && !s.finished) { onErr('Could not check on-device speech support. Use Demo Mode.'); finalizeSessionNow(s, false); }
+  });
 }
 
 function mascotCard(mood, speechText, voiceLine = null) {
@@ -722,7 +746,7 @@ function renderConsent() {
     ${comfortBarHtml()}
     <div class="card">
       ${mascotCard('happy', 'Woof & hoo! I am Rover the Owl. Pick your favourite reading colours above anytime, and let’s explore stories together!')}
-      <p class="soft">• Works offline. Everything is saved on this device.<br/>• Built for all learners, including dyslexia comfort tools and non-alarmist speech indicators.<br/>• Microphone is only used after parent, guardian, or teacher consent.</p>
+      <p class="soft">• The app shell and saved records are available locally. Live microphone reading requires browser support for on-device speech recognition and a local language pack; otherwise use Demo Mode.<br/>• Built for all learners, including dyslexia comfort tools and non-alarmist speech indicators.<br/>• Microphone is only used after parent, guardian, or teacher consent. In microphone mode, recognition is configured to run on this device.</p>
       <label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0;cursor:pointer;"><input type="checkbox" id="consentChk" style="width:20px;height:20px;margin-top:3px;" /><span>I am a parent, guardian, or teacher and consent to voice checking for reading practice.</span></label>
       <button id="goBtn" style="width:100%;">Continue to Read Rover →</button>
     </div>`;

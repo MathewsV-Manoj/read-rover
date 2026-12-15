@@ -57,20 +57,11 @@ Three children can all "score 60", and need three different things tomorrow:
 
 That distinction — words or meaning — is the product's core idea: **show whether the difficulty is decoding, comprehension, or both, then give one practical next step.** The trace and retell provide evidence for the likely gap; the result is **not a diagnosis**.
 
-## Round 1 judging fit
+## Project overview
 
-The Round 1 rubric evaluates four areas: Innovation, Mobile relevance, Feasibility, and Real-world impact. This table points evaluators to evidence in the running app and repository.
+Read Rover combines **a pause-resilient word trace**, **a six-part retell with transcript evidence**, and **one practical practice suggestion** in a short reading check. The result is an educational observation, not a diagnosis; classroom and home impact still need field validation.
 
-The rubric also says two evaluators read every idea, so the evidence is linked directly to the relevant source, tests, and build workflow.
-
-| Criterion | Read Rover evidence | Where to verify |
-| --- | --- | --- |
-| **Innovation** | **Separates decoding from comprehension** using a pause-resilient word trace, a six-element retell with transcript evidence, and a practical next step. | [Reading engine](android/app/src/main/java/com/vaaniread/app/ReadingEngine.kt), [retell and diagnosis](android/app/src/main/java/com/vaaniread/app/RetellAndDiagnosis.kt), [live app](https://chimerical-pegasus-88ec77.netlify.app) |
-| **Mobile relevance** | **Native Android and installable PWA** for a shared phone, with English, Hindi, and Malayalam content, visual comfort settings, and device-local records. | [Web app](ReadRover-Web/), [Android app](android/app/), [architecture guide](docs/ARCHITECTURE.md) |
-| **Feasibility** | **Live demo, 7 passing unit tests, repeatable Android build, and CI APK artifact.** The artifact is a debug APK. | [Build instructions](docs/ARCHITECTURE.md#run-and-build), [unit tests](android/app/src/test/java/com/vaaniread/app/VaaniEngineTest.kt), [APK workflow](.github/workflows/build-apk.yml), [Actions runs](https://github.com/MathewsV-Manoj/read-rover/actions) |
-| **Real-world impact** | A short check gives parents or teachers **a likely reading need and an activity to try**. **Impact and usability still need field validation.** | [ASER 2024 evidence](https://asercentre.org/wp-content/uploads/2022/12/ASER_2024_Final-Report_25_1_24.pdf#page=188), [demo](https://chimerical-pegasus-88ec77.netlify.app) |
-
-For an evaluator-ready walkthrough and limitations, see the [Round 1 judging brief](docs/JUDGING.md).
+See the [architecture and build guide](docs/ARCHITECTURE.md), the [demo guide](docs/DEMO_GUIDE.md), the [Android unit tests](android/app/src/test/java/com/vaaniread/app/VaaniEngineTest.kt), and the [Android build workflow](.github/workflows/build-apk.yml).
 
 ## What the parent actually sees
 
@@ -125,7 +116,8 @@ Teachers and parents can also paste or upload their own passage — a textbook p
 ## Privacy
 
 - A parent, guardian or teacher must agree before the microphone is ever used.
-- **No audio is stored.** The child's words are kept on the device so the parent can read them back.
+- The app does not save microphone audio as a reading record. **Android requests offline speech recognition, but its installed speech service may ignore that request.** In supported browsers, web microphone mode requires on-device recognition and does not fall back to remote recognition; a local language pack may need to be downloaded. Use Demo Mode if local recognition is unavailable.
+- The app does not create audio recordings. Android stores transcripts and results in app-private storage; the web app stores them in browser storage. A host that provides the optional `./api/state` endpoint can also receive web-app state.
 - No account, no login, no name, no school, no phone number.
 - **Delete everything** removes the profile, every reading and every result, in one tap.
 - Android backup is disabled, and the release variant is non-debuggable. The CI artifact is a debug APK; configure release signing before distributing a production build.
@@ -140,7 +132,7 @@ Teachers and parents can also paste or upload their own passage — a textbook p
 ## What is in this repository
 
 ```
-docs/                   architecture/build guide and Round 1 judging brief
+docs/                   architecture/build guide and demo guide
 ReadRover-Web/           the web app that is submitted (index.html, manifest.json, sw.js)
 android/                 the same engine as a native Android app in Kotlin
   app/src/main/java/com/vaaniread/app/
@@ -153,7 +145,7 @@ android/                 the same engine as a native Android app in Kotlin
     Models.kt                shared data types
     CustomViews.kt           the hand-drawn charts and gauges
   app/src/test/java/com/vaaniread/app/
-    VaaniEngineTest.kt       7 unit tests
+    VaaniEngineTest.kt       engine unit tests
 ```
 
 The submitted product is the web app linked at the top. This Android project is where the engine was built and tested, and it runs the same logic on a phone.
@@ -164,14 +156,14 @@ See [Architecture and Build Guide](docs/ARCHITECTURE.md) for the current app str
 
 ## Running it
 
-**Web app:** open the live link on a phone or in Chrome. Install it from the browser menu if you want it offline.
+**Web app:** open the live link on a phone or in Chrome. The app shell and saved records are available locally after installation. Live microphone reading requires a browser with on-device speech recognition and a local language pack; otherwise use Demo Mode. A language pack may need an internet connection for its initial download.
 
 **Android:**
 
 ```
 cd android
 ./gradlew assembleDebug     # build the APK
-./gradlew test              # run the 7 unit tests
+./gradlew test              # run the engine unit tests
 ```
 
 Requires JDK 17, Gradle 8.7, and Android SDK 34. Minimum device: Android 8.0 (API 26).

@@ -5,5 +5,5 @@
   "display": "standalone",
   "background_color": "#f8fafc",
   "theme_color": "#1d4ed8",
-  "description": "Classroom oral reading fluency and comprehension check. Works offline, data stays on the device."
+  "description": "Oral reading fluency and comprehension check. The app shell and saved records are local; microphone reading requires on-device speech support."
 }
