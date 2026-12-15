@@ -71,4 +71,4 @@ The debug APK is created at `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ### GitHub Actions
 
-The workflow at `.github/workflows/build-apk.yml` runs on pushes to the repository. It sets up JDK 17 and Gradle 8.7, builds from the `android/` directory, and uploads `ReadRover-debug-apk` from `android/app/build/outputs/apk/debug/app-debug.apk`.
+The workflow at `.github/workflows/build-apk.yml` runs on pushes to the repository. It sets up JDK 17 and Gradle 8.7, runs `testDebugUnitTest`, builds from the `android/` directory, and uploads `ReadRover-debug-apk` from `android/app/build/outputs/apk/debug/app-debug.apk`.
