@@ -40,6 +40,12 @@ In three minutes, the parent gets three things:
 
 No account. No login. No name required.
 
+## Project overview
+
+Read Rover combines **a pause-resilient word trace**, **a six-part retell with transcript evidence**, and **one practical practice suggestion** in a short reading check. The result is an educational observation, not a diagnosis; classroom and home impact still need field validation.
+
+See the [architecture and build guide](docs/ARCHITECTURE.md), the [demo guide](docs/DEMO_GUIDE.md), the [Android unit tests](android/app/src/test/java/com/vaaniread/app/VaaniEngineTest.kt), and the [Android build workflow](.github/workflows/build-apk.yml).
+
 ## The idea
 
 Reading has two parts: reading the words, and understanding them. Reading comprehension is what happens when both work. If either one is weak, comprehension fails — but it fails in different ways, and the fix is different.
@@ -56,12 +62,6 @@ Three children can all "score 60", and need three different things tomorrow:
 | Reads well, misses the facts | **Fast but not careful.** Point back at the line that answers the question. |
 
 That distinction — words or meaning — is the product's core idea: **show whether the difficulty is decoding, comprehension, or both, then give one practical next step.** The trace and retell provide evidence for the likely gap; the result is **not a diagnosis**.
-
-## Project overview
-
-Read Rover combines **a pause-resilient word trace**, **a six-part retell with transcript evidence**, and **one practical practice suggestion** in a short reading check. The result is an educational observation, not a diagnosis; classroom and home impact still need field validation.
-
-See the [architecture and build guide](docs/ARCHITECTURE.md), the [demo guide](docs/DEMO_GUIDE.md), the [Android unit tests](android/app/src/test/java/com/vaaniread/app/VaaniEngineTest.kt), and the [Android build workflow](.github/workflows/build-apk.yml).
 
 ## What the parent actually sees
 
