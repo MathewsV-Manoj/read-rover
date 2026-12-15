@@ -124,19 +124,21 @@ Teachers and parents can also paste or upload their own passage — a textbook p
 
 ## What is in this repository
 
-`android/` — the reading engine, as a native Android app in Kotlin, with **80 unit tests**:
-
-| File | What it does |
-| --- | --- |
-| `ListenSession.kt` | the listening session that survives pauses: restarts, stitching, silence states, time caps |
-| `ListenCore.kt` | stitching, pause tracking, and the standard vs active words-per-minute calculation |
-| `ReadingScorer.kt` | word alignment, tolerance for recognition noise, words per minute and accuracy |
-| `Trace.kt` | the word-by-word trace, stopping point, and accuracy on the part actually read |
-| `RetellScorer.kt` | six-element story scoring with verbatim evidence |
-| `Diagnosis.kt` | the ordered rules that produce the likely reason and the next step |
-| `Benchmarks.kt` | published class targets and the gap to them |
-| `PracticeActivity.kt` | the five-minute read / retell / ask routine |
-| `ConsentActivity.kt` | the parent gate before any microphone use |
+```
+ReadRover-Web/           the web app that is submitted (index.html, manifest.json, sw.js)
+android/                 the same engine as a native Android app in Kotlin
+  app/src/main/java/com/vaaniread/app/
+    MainActivity.kt          all screens and navigation, built in code
+    ReadingEngine.kt         word alignment, words per minute, accuracy, stitching
+    RetellAndDiagnosis.kt    six-element retell scoring, stars, diagnosis rules
+    SpeechController.kt      the listening session that survives pauses
+    LocalStore.kt            local storage for profiles and readings
+    ContentBank.kt           the graded story bank
+    Models.kt                shared data types
+    CustomViews.kt           the hand-drawn charts and gauges
+  app/src/test/java/com/vaaniread/app/
+    VaaniEngineTest.kt       7 unit tests
+```
 
 The submitted product is the web app linked at the top. This Android project is where the engine was built and tested, and it runs the same logic on a phone.
 
@@ -149,7 +151,7 @@ The submitted product is the web app linked at the top. This Android project is 
 ```
 cd android
 ./gradlew assembleDebug     # build the APK
-./gradlew test              # run the 80 unit tests
+./gradlew test              # run the 7 unit tests
 ```
 
-Requires JDK 17 and Android SDK 34. Minimum device: Android 8.0 (API 26).
+Requires JDK 17, Gradle 8.7, and Android SDK 34. Minimum device: Android 8.0 (API 26).

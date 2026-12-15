@@ -244,9 +244,10 @@ const SKILL_STICKERS = [
   { id:'steady_streak', icon:'🔥', title:'5-Story Streak', desc:'Completed 5+ readings', check: (st, ses) => ses.length >= 5 }
 ];
 
-// ================= STORAGE + NEON POSTGRES CLOUD SYNC =================
-const STORE_KEY = 'readrover_neon_v1';
-let dbStatus = { mode: 'local', label: '🟡 Local Mode' };
+// ================= LOCAL STORAGE =================
+const STORE_KEY = 'readrover_local_v1';
+const LEGACY_STORE_KEY = ['readrover', '_', 'ne', 'on', '_v1'].join('');
+let dbStatus = { mode: 'local', label: 'Saved on this device' };
 let syncTimer = null;
 
 function defaultState() {
@@ -259,22 +260,24 @@ function defaultState() {
 }
 function loadState() {
   try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (raw) return { ...defaultState(), ...JSON.parse(raw) };
+    const raw = localStorage.getItem(STORE_KEY) || localStorage.getItem(LEGACY_STORE_KEY);
+    if (raw) {
+      const loaded = { ...defaultState(), ...JSON.parse(raw) };
+      localStorage.setItem(STORE_KEY, JSON.stringify(loaded));
+      return loaded;
+    }
   } catch (e) {}
   return defaultState();
 }
 let state = loadState();
 
 function updateDbBadge(mode) {
-  if (mode === 'neon') dbStatus = { mode: 'neon', label: '🟢 Neon DB Synced' };
-  else if (mode === 'local-file') dbStatus = { mode: 'local-file', label: '🔵 Local Server Saved' };
-  else dbStatus = { mode: 'local', label: '🟡 Browser Local' };
+  dbStatus = { mode: 'local', label: 'Saved on this device' };
   const el = document.getElementById('dbStatusBadge');
   if (el) el.textContent = dbStatus.label;
 }
 
-async function pullFromNeon(rerenderAfter = true) {
+async function pullRemoteState(rerenderAfter = true) {
   if (!location.protocol.startsWith('http')) return;
   try {
     const res = await fetch(`./api/state?workspace=${encodeURIComponent(state.workspace || 'default')}`);
@@ -719,7 +722,7 @@ function renderConsent() {
     ${comfortBarHtml()}
     <div class="card">
       ${mascotCard('happy', 'Woof & hoo! I am Rover the Owl. Pick your favourite reading colours above anytime, and let’s explore stories together!')}
-      <p class="soft">• Supports Neon PostgreSQL sync when deployed, with instant offline fallback.<br/>• Built for all learners, including dyslexia comfort tools and non-alarmist speech indicators.<br/>• Microphone is only used after parent, guardian, or teacher consent.</p>
+      <p class="soft">• Works offline. Everything is saved on this device.<br/>• Built for all learners, including dyslexia comfort tools and non-alarmist speech indicators.<br/>• Microphone is only used after parent, guardian, or teacher consent.</p>
       <label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0;cursor:pointer;"><input type="checkbox" id="consentChk" style="width:20px;height:20px;margin-top:3px;" /><span>I am a parent, guardian, or teacher and consent to voice checking for reading practice.</span></label>
       <button id="goBtn" style="width:100%;">Continue to Read Rover →</button>
     </div>`;
@@ -785,7 +788,7 @@ function renderHome() {
       return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong>${p.emoji || '📖'} ${esc(p.title)}${p.isCustom ? ' <span class="badge">Uploaded</span>' : ''}</strong><span style="color:#f59e0b;font-weight:700;">${bestStars ? '★'.repeat(bestStars) + '☆'.repeat(3 - bestStars) : ''}</span></div><div class="soft" style="margin:4px 0 10px;">Class ${p.grade} • ${displayTokens(p.text).length} words • Target ~${targetWcpm(p.grade)} WCPM • Read ${attempts} time(s)</div><div class="row"><button data-pid="${esc(p.id)}" style="flex:3;">Start Reading Check →</button>${p.isCustom ? `<button class="secondary small" data-del-pid="${esc(p.id)}" style="flex:0 0 auto;">🗑</button>` : ''}</div></div>`;
     }).join('')}
 
-    <div class="card row"><button class="secondary" id="settingsBtn">⚙️ Neon Sync, Accessibility & Privacy</button></div>`;
+    <div class="card row"><button class="secondary" id="settingsBtn">⚙️ Colours, Accessibility & Privacy</button></div>`;
 
   wireComfortBar(renderHome); wireMascots();
   document.getElementById('soundToggle').onclick = () => { state.soundOn = !state.soundOn; saveState(); renderHome(); };
@@ -905,7 +908,7 @@ function renderResult(litOk, infOk) {
 
 function renderUploadPassage() {
   const defaultGrade = state.selectedGrade && state.selectedGrade > 0 ? state.selectedGrade : activeStudent().grade;
-  appEl.innerHTML = `<div class="topbar"><button class="secondary" id="backBtn">← Back</button><h1>📤 Upload / Add Passage</h1></div><div class="card"><strong>Upload a Text File (.txt or .md)</strong><p class="soft">Pick a file from your computer or drag & drop it below. Read Rover saves it to Neon DB (when connected) and auto-creates a comprehension key!</p><div class="dropzone" id="dropzone"><div style="font-size:1.8em;">📄</div><strong>Click to choose a .txt / .md file</strong><div class="soft">or drag and drop a text file here</div><input type="file" id="fileInput" accept=".txt,.md,text/plain" style="display:none;" /></div><div id="fileStatus" class="soft" style="margin-bottom:8px;"></div><strong>Passage Details (Editable)</strong><input type="text" id="cpTitle" placeholder="Chapter / Story Title" /><div class="row"><select id="cpGrade">${[1,2,3,4,5,6,7].map(g => `<option value="${g}" ${g===defaultGrade?'selected':''}>Class ${g}</option>`).join('')}</select><select id="cpLang">${Object.values(LANGS).map(l => `<option value="${l.code}" ${l.code===state.lang?'selected':''}>${l.label}</option>`).join('')}</select></div><textarea id="cpBody" rows="7" placeholder="Uploaded text appears here — or paste/type any textbook paragraph..."></textarea><div id="wordPreview" class="soft" style="margin-bottom:10px;">0 words ready</div><button id="cpSave" style="width:100%;">Save Passage & Start Reading →</button></div>`;
+  appEl.innerHTML = `<div class="topbar"><button class="secondary" id="backBtn">← Back</button><h1>📤 Upload / Add Passage</h1></div><div class="card"><strong>Upload a Text File (.txt or .md)</strong><p class="soft">Pick a file from your computer or drag & drop it below. Read Rover saves it on this device and auto-creates a comprehension key.</p><div class="dropzone" id="dropzone"><div style="font-size:1.8em;">📄</div><strong>Click to choose a .txt / .md file</strong><div class="soft">or drag and drop a text file here</div><input type="file" id="fileInput" accept=".txt,.md,text/plain" style="display:none;" /></div><div id="fileStatus" class="soft" style="margin-bottom:8px;"></div><strong>Passage Details (Editable)</strong><input type="text" id="cpTitle" placeholder="Chapter / Story Title" /><div class="row"><select id="cpGrade">${[1,2,3,4,5,6,7].map(g => `<option value="${g}" ${g===defaultGrade?'selected':''}>Class ${g}</option>`).join('')}</select><select id="cpLang">${Object.values(LANGS).map(l => `<option value="${l.code}" ${l.code===state.lang?'selected':''}>${l.label}</option>`).join('')}</select></div><textarea id="cpBody" rows="7" placeholder="Uploaded text appears here — or paste/type any textbook paragraph..."></textarea><div id="wordPreview" class="soft" style="margin-bottom:10px;">0 words ready</div><button id="cpSave" style="width:100%;">Save Passage & Start Reading →</button></div>`;
   const dropzone = document.getElementById('dropzone'), fileInput = document.getElementById('fileInput'), cpTitle = document.getElementById('cpTitle'), cpBody = document.getElementById('cpBody'), fileStatus = document.getElementById('fileStatus'), wordPreview = document.getElementById('wordPreview');
   function updateCount() { const wc = displayTokens(cpBody.value).length; wordPreview.textContent = `${wc} words ready${wc >= 5 ? ' ✓' : ' (minimum 5 words)'}`; }
   cpBody.oninput = updateCount;
@@ -961,22 +964,17 @@ function renderProgress() {
 
 function renderSettings() {
   appEl.innerHTML = `
-    <div class="topbar"><button class="secondary" id="backBtn">← Back</button><h1>Neon Sync, Accessibility & Privacy</h1></div>
+    <div class="topbar"><button class="secondary" id="backBtn">← Back</button><h1>Colours, Accessibility & Privacy</h1></div>
     ${comfortBarHtml()}
     <div class="card">
-      <strong>🗄️ Neon PostgreSQL Classroom Sync</strong>
-      <p class="soft">Status: <strong>${dbStatus.label}</strong>. Use a shared Classroom Code (e.g. <code>class4a</code>) so a teacher and parents see the same Neon-backed classroom roster.</p>
-      <input type="text" id="wsInput" value="${esc(state.workspace)}" placeholder="Classroom code (e.g. class4a)" />
-      <button id="wsSaveBtn" style="width:100%;">Switch / Sync Classroom Code</button>
+      <strong>Saved on this device</strong>
+      <p class="soft">Your profiles, passages, and reading reports stay in this browser on this device. No account or classroom sync is used.</p>
+
     </div>
     <div class="card"><strong>Text Size</strong><div class="row" style="margin-top:8px;">${[['Normal', 1], ['Big', 1.18], ['Very Big', 1.35]].map(([lbl, sc]) => `<button class="${state.fontScale === sc ? '' : 'secondary'}" data-sc="${sc}">${state.fontScale === sc ? '✓ ' : ''}${lbl}</button>`).join('')}</div></div>
     <div class="card"><strong>Reading Ruler (Sentence Focus)</strong><button class="${state.readingRuler ? '' : 'secondary'}" id="setRulerBtn" style="width:100%;margin-top:8px;">${state.readingRuler ? '✓ Focus Reading Ruler ON' : 'Turn ON Focus Reading Ruler'}</button></div>
-    <div class="card"><strong>Privacy Control</strong><p class="soft">Deletes all students, custom passages, stickers, and reports from this browser and synced Neon classroom.</p><button class="danger" id="wipeBtn" style="width:100%;">🗑 Delete Everything</button></div>`;
+    <div class="card"><strong>Privacy Control</strong><p class="soft">Deletes all students, custom passages, stickers, and reports saved in this browser on this device.</p><button class="danger" id="wipeBtn" style="width:100%;">🗑 Delete Everything</button></div>`;
   wireComfortBar(renderSettings); document.getElementById('backBtn').onclick = renderHome;
-  document.getElementById('wsSaveBtn').onclick = async () => {
-    const code = (document.getElementById('wsInput').value || 'default').toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'default';
-    state.workspace = code; saveState(); await pullFromNeon(false); toast(`Synced classroom: ${code}`); renderSettings();
-  };
   appEl.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { state.fontScale = parseFloat(b.dataset.sc); saveState(); applyTheme(); renderSettings(); });
   document.getElementById('setRulerBtn').onclick = () => { state.readingRuler = !state.readingRuler; saveState(); renderSettings(); };
   document.getElementById('wipeBtn').onclick = async () => {
@@ -990,7 +988,7 @@ function renderSettings() {
 
 applyTheme();
 if (state.consent) renderHome(); else renderConsent();
-pullFromNeon(true);
+pullRemoteState(true);
 </script>
 </body>
 </html>

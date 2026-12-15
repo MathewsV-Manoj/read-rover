@@ -1,4 +1,4 @@
-package com.Read Rover.app
+package com.vaaniread.app
 
 import android.Manifest
 import android.content.Intent

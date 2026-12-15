@@ -5,5 +5,5 @@
   "display": "standalone",
   "background_color": "#f8fafc",
   "theme_color": "#1d4ed8",
-  "description": "Classroom oral reading fluency and comprehension check with Neon PostgreSQL sync."
+  "description": "Classroom oral reading fluency and comprehension check. Works offline, data stays on the device."
 }

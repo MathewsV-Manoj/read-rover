@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "VaaniRead"
+rootProject.name = "ReadRover"
 include(":app")
